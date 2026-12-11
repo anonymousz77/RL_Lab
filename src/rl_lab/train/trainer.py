@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 import time
 from collections import deque
@@ -33,6 +34,16 @@ from rl_lab.train.checkpoint import load_checkpoint, save_checkpoint, save_polic
 from rl_lab.train.evaluate import evaluate
 
 Logger = Callable[[str], None]
+
+
+def resolve_device(choice: str) -> torch.device:
+    """Pick the network device. CUDA determinism needs a fixed cuBLAS workspace."""
+    if choice == "cpu" or (choice == "auto" and not torch.cuda.is_available()):
+        return torch.device("cpu")
+    if not torch.cuda.is_available():
+        raise RuntimeError("run.device=cuda but CUDA is not available")
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    return torch.device("cuda")
 
 
 class EventLog:
@@ -79,6 +90,7 @@ class Trainer:
         run_dir.mkdir(parents=True, exist_ok=True)
         disable_power_throttling()
         torch.set_num_threads(cfg.run.torch_threads)
+        self.device = resolve_device(cfg.run.device)
         torch.use_deterministic_algorithms(True)
         seed_everything(cfg.run.seed)
 
@@ -93,7 +105,7 @@ class Trainer:
             cfg.model.channels,
             cfg.model.hidden,
             cfg.model.pool,
-        )
+        ).to(self.device)
         self.optimizer = torch.optim.Adam(
             self.model.parameters(), lr=cfg.ppo.lr, eps=cfg.ppo.adam_eps
         )
@@ -114,7 +126,12 @@ class Trainer:
         elif cfg.bonus.kind == "rnd":
             r = cfg.bonus.rnd
             self.rnd = RNDBonus(
-                self.envs.obs_shape, cfg.bonus.beta, r.feature_dim, r.lr, r.update_proportion
+                self.envs.obs_shape,
+                cfg.bonus.beta,
+                r.feature_dim,
+                r.lr,
+                r.update_proportion,
+                str(self.device),
             )
         self.events = EventLog(run_dir / "events.jsonl")
         self.teacher: Teacher | None = None
@@ -162,7 +179,7 @@ class Trainer:
         self.update = int(state["update"])
         self.env_steps = int(state["env_steps"])
         self.wall_offset = float(state["wall"])
-        self.model.load_state_dict(state["model"])
+        self.model.load_state_dict(state["model"])  # tensors are mapped to the model's device
         self.optimizer.load_state_dict(state["optimizer"])
         self.envs.close()
         self.envs = state["envs"]
@@ -218,12 +235,13 @@ class Trainer:
         teacher_time = 0.0
 
         for t in range(T):
-            obs_t = torch.as_tensor(self.obs)
+            obs_t = torch.as_tensor(self.obs, device=self.device)
             with torch.no_grad():
                 logits, value = self.model(obs_t)
-                dist = torch.distributions.Categorical(logits=logits)
-                action = dist.sample()
-                logp = dist.log_prob(action)
+                log_probs = torch.log_softmax(logits.cpu(), dim=-1)
+                action = torch.multinomial(log_probs.exp(), 1).squeeze(1)
+                logp = log_probs.gather(1, action.unsqueeze(1)).squeeze(1)
+                value = value.cpu()
             obs_buf[t] = self.obs
             act_buf[t] = action.numpy()
             logp_buf[t] = logp.numpy()
@@ -248,8 +266,9 @@ class Trainer:
             trunc_idx = [i for i in res.final_obs if res.truncated[i] and not res.terminated[i]]
             if trunc_idx:
                 with torch.no_grad():
-                    _, tv = self.model(torch.as_tensor(np.stack([res.final_obs[i] for i in trunc_idx])))
-                tval_buf[t, trunc_idx] = tv.numpy()
+                    finals = np.stack([res.final_obs[i] for i in trunc_idx])
+                    _, tv = self.model(torch.as_tensor(finals, device=self.device))
+                tval_buf[t, trunc_idx] = tv.cpu().numpy()
             if self.teacher is not None:
                 self.teacher.observe(prev_obs, act_buf[t], res)
             for ep in res.episodes:
@@ -257,7 +276,8 @@ class Trainer:
             self.obs = res.obs
 
         with torch.no_grad():
-            _, last_v = self.model(torch.as_tensor(self.obs))
+            _, last_v = self.model(torch.as_tensor(self.obs, device=self.device))
+            last_v = last_v.cpu()
         total_rew = torch.as_tensor(rew_buf + int_buf)
         adv, ret = compute_gae(
             total_rew,
@@ -270,15 +290,22 @@ class Trainer:
             cfg.ppo.gae_lambda,
         )
         B = T * N
+        dev = self.device
         batch = Batch(
-            obs=torch.as_tensor(obs_buf.reshape(B, *shape)),
-            actions=torch.as_tensor(act_buf.reshape(B)),
-            logp=torch.as_tensor(logp_buf.reshape(B)),
-            values=torch.as_tensor(val_buf.reshape(B)),
-            advantages=adv.reshape(B),
-            returns=ret.reshape(B),
-            teacher_probs=torch.as_tensor(tprob_buf.reshape(B, n_act)) if tprob_buf is not None else None,
-            teacher_mask=torch.ones(B, dtype=torch.bool) if tprob_buf is not None else None,
+            obs=torch.as_tensor(obs_buf.reshape(B, *shape), device=dev),
+            actions=torch.as_tensor(act_buf.reshape(B), device=dev),
+            logp=torch.as_tensor(logp_buf.reshape(B), device=dev),
+            values=torch.as_tensor(val_buf.reshape(B), device=dev),
+            advantages=adv.reshape(B).to(dev),
+            returns=ret.reshape(B).to(dev),
+            teacher_probs=(
+                torch.as_tensor(tprob_buf.reshape(B, n_act), device=dev)
+                if tprob_buf is not None
+                else None
+            ),
+            teacher_mask=(
+                torch.ones(B, dtype=torch.bool, device=dev) if tprob_buf is not None else None
+            ),
         )
         self.env_steps += B
         stats: dict[str, float] = {
@@ -320,6 +347,7 @@ class Trainer:
             "total_steps": cfg.run.total_steps,
             "llm_model": cfg.llm.model if cfg.uses_llm else None,
             "llm_backend": cfg.llm.backend if cfg.uses_llm else None,
+            "device": str(self.device),
         }
         if self.manifest is None:
             self.manifest = Manifest.create(self.run_dir, run_id=self.run_id, **fields)
@@ -357,7 +385,11 @@ class Trainer:
                     row.update(self.teacher.stats())
                 if self.update % cfg.run.eval_every == 0 or self.update == total_updates:
                     ev = evaluate(
-                        self.model, self.variant.name, cfg.run.eval_episodes, seed=cfg.run.seed
+                        self.model,
+                        self.variant.name,
+                        cfg.run.eval_episodes,
+                        seed=cfg.run.seed,
+                        device=str(self.device),
                     )
                     row.update(ev.as_dict("eval"))
                 self.rows.append(row)
@@ -395,9 +427,13 @@ class Trainer:
         cfg = self.cfg
         assert self.manifest is not None
         self.checkpoint()
-        final_s = evaluate(self.model, self.variant.name, cfg.run.final_eval_episodes, seed=cfg.run.seed + 1)
+        n_final = cfg.run.final_eval_episodes
+        dev = str(self.device)
+        final_s = evaluate(
+            self.model, self.variant.name, n_final, seed=cfg.run.seed + 1, device=dev
+        )
         final_g = evaluate(
-            self.model, self.variant.name, cfg.run.final_eval_episodes, greedy=True, seed=cfg.run.seed + 2
+            self.model, self.variant.name, n_final, greedy=True, seed=cfg.run.seed + 2, device=dev
         )
         final = {
             "episodes": cfg.run.final_eval_episodes,
@@ -412,7 +448,7 @@ class Trainer:
             )
         save_policy(
             self.run_dir / "policy.pt",
-            self.model.state_dict(),
+            {k: v.cpu() for k, v in self.model.state_dict().items()},
             {
                 "obs_shape": list(self.envs.obs_shape),
                 "n_actions": self.envs.action_count,

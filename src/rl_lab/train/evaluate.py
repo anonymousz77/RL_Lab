@@ -42,6 +42,7 @@ def evaluate(
     seed: int = 0,
     seed_base: int = EVAL_SEED_BASE,
     batch: int = 64,
+    device: str = "cpu",
 ) -> EvalResult:
     """Run ``episodes`` episodes (layout seeds ``seed_base + i``) with the student only.
 
@@ -55,13 +56,16 @@ def evaluate(
     for start in range(0, episodes, batch):
         count = min(batch, episodes - start)
         envs = [make_env(env_name) for _ in range(count)]
-        obs = np.stack([e.reset(seed=seed_base + start + i)[0]["image"] for i, e in enumerate(envs)])
+        obs = np.stack(
+            [e.reset(seed=seed_base + start + i)[0]["image"] for i, e in enumerate(envs)]
+        )
         active = np.ones(count, dtype=bool)
         ep_ret = np.zeros(count)
         ep_len = np.zeros(count, dtype=np.int64)
         while active.any():
             idx = np.flatnonzero(active)
-            logits, _ = model(torch.as_tensor(obs[idx]))
+            logits, _ = model(torch.as_tensor(obs[idx], device=device))
+            logits = logits.cpu()
             if greedy:
                 acts = logits.argmax(-1)
             else:

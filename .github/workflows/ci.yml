@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: lint · types · tests · smoke sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RL_LAB_RUNS: ${{ github.workspace }}/.ci-runs
+      RL_LAB_CACHE: ${{ github.workspace }}/.ci-runs/llm_cache.sqlite
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - name: Install (CPU torch on Linux via the pytorch-cpu index)
+        run: uv sync --locked
+      - name: Ruff
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Mypy (strict)
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest -q -m "not slow and not ollama and not perf" --cov --cov-report=term-missing:skip-covered
+      - name: Smoke sweep (3 methods x 4 updates)
+        run: |
+          uv run rl-lab sweep configs/sweeps/smoke.yaml --workers 2
+          uv run rl-lab sweep configs/sweeps/smoke.yaml --status
+      - name: Dependency audit
+        run: uv run pip-audit --strict --progress-spinner off
+
+  docker:
+    name: docker build + smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: rl-lab:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Train two updates inside the image
+        run: docker run --rm rl-lab:ci train --config configs/methods/ppo.yaml --env simple --steps 4096 --set run.final_eval_episodes=4 --set run.eval_episodes=2
+
+  secrets:
+    name: secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

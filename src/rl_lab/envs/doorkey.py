@@ -64,9 +64,7 @@ class _DoorKeyBase(HistoricalObsEnv):
             self.grid.set(size_x - 1, j, wall)
         return size_x, size_y
 
-    def _door_position(
-        self, size_x: int, size_y: int
-    ) -> tuple[tuple[int, int], tuple[int, int]]:
+    def _door_position(self, size_x: int, size_y: int) -> tuple[tuple[int, int], tuple[int, int]]:
         """Return (door position, the interior cell directly in front of the door)."""
         wall_side = self._rand_elem(sorted({0, 1, 2, 3}))
         if wall_side == 0:  # east wall

@@ -80,9 +80,7 @@ def extract(image: npt.NDArray[np.uint8]) -> SymbolicState:
         Obj("door", IDX_TO_COLOR[int(image[x, y, 1])], (int(x), int(y)), int(image[x, y, 2]))
         for x, y in zip(*np.nonzero(objects == DOOR), strict=True)
     ]
-    lava = tuple(
-        (int(x), int(y)) for x, y in zip(*np.nonzero(objects == LAVA), strict=True)
-    )
+    lava = tuple((int(x), int(y)) for x, y in zip(*np.nonzero(objects == LAVA), strict=True))
     return SymbolicState(
         agent_pos=pos,
         agent_dir=direction,
@@ -107,4 +105,4 @@ def walkable_map(image: npt.NDArray[np.uint8]) -> npt.NDArray[np.bool_]:
     walk |= (objects == DOOR) & (state == DOOR_OPEN)
     (x, y), _ = agent_pose(image)
     walk[x, y] = True
-    return walk
+    return np.asarray(walk, dtype=bool)

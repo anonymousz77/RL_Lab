@@ -13,7 +13,7 @@ cell and ``4`` everywhere else.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -35,7 +35,7 @@ def shallow_grid_copy(original: Grid) -> Grid:
     return new
 
 
-class FlexibleGrid(Grid):  # type: ignore[misc]
+class FlexibleGrid(Grid):
     """A grid slice in world orientation with LLM4Teach's line-of-sight propagation."""
 
     def __init__(self, width: int, height: int) -> None:
@@ -51,7 +51,7 @@ class FlexibleGrid(Grid):  # type: ignore[misc]
         return bool(cell is not None and not cell.see_behind())
 
     def looking_vertical(self, i: int, direction: int, out_of_bound: bool) -> None:
-        for j in range(0, self.height - 1):  # north to south
+        for j in range(self.height - 1):  # north to south
             if not self.mask[i, j] or self._blocks(i, j):
                 continue
             self.mask[i, j + 1] = True
@@ -67,7 +67,7 @@ class FlexibleGrid(Grid):  # type: ignore[misc]
                 self.mask[i + direction, j - 1] = True
 
     def looking_horizontal(self, j: int, direction: int, out_of_bound: bool) -> None:
-        for i in range(0, self.width - 1):  # west to east
+        for i in range(self.width - 1):  # west to east
             if not self.mask[i, j] or self._blocks(i, j):
                 continue
             self.mask[i + 1, j] = True
@@ -85,21 +85,21 @@ class FlexibleGrid(Grid):  # type: ignore[misc]
     def process_vis(self, agent_pos: tuple[int, int], agent_dir: int) -> npt.NDArray[np.bool_]:
         self.mask[agent_pos[0], agent_pos[1]] = True
         if agent_dir == 0:  # east
-            for i in range(0, self.width):
+            for i in range(self.width):
                 self.looking_vertical(i, 1, i == self.width - 1)
         elif agent_dir == 2:  # west
-            for i in reversed(range(0, self.width)):
+            for i in reversed(range(self.width)):
                 self.looking_vertical(i, -1, i == 0)
         elif agent_dir == 1:  # south
-            for j in range(0, self.height):
+            for j in range(self.height):
                 self.looking_horizontal(j, 1, j == self.height - 1)
         elif agent_dir == 3:  # north
-            for j in reversed(range(0, self.height)):
+            for j in reversed(range(self.height)):
                 self.looking_horizontal(j, -1, j == 0)
         return self.mask
 
 
-class HistoricalObsEnv(MiniGridEnv):  # type: ignore[misc]
+class HistoricalObsEnv(MiniGridEnv):
     """MiniGrid env whose observation accumulates every tile seen in the episode."""
 
     def __init__(
@@ -117,9 +117,11 @@ class HistoricalObsEnv(MiniGridEnv):  # type: ignore[misc]
             max_steps=max_steps,
             **kwargs,
         )
-        image_space = spaces.Box(low=0, high=255, shape=(self.width, self.height, 4), dtype="uint8")
+        image_space = spaces.Box(
+            low=0, high=255, shape=(self.width, self.height, 4), dtype=np.uint8
+        )
         self.observation_space = spaces.Dict(
-            {"image": image_space, "mission": self.observation_space["mission"]}
+            {"image": image_space, "mission": cast(spaces.Dict, self.observation_space)["mission"]}
         )
         self.mask: npt.NDArray[np.bool_] = np.zeros((self.width, self.height), dtype=bool)
 

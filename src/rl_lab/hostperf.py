@@ -23,7 +23,7 @@ def disable_power_throttling() -> bool:
     from ctypes import wintypes
 
     class _State(ctypes.Structure):
-        _fields_ = [  # noqa: RUF012
+        _fields_ = [
             ("Version", wintypes.ULONG),
             ("ControlMask", wintypes.ULONG),
             ("StateMask", wintypes.ULONG),

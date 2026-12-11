@@ -90,7 +90,8 @@ def cmd_report(args: argparse.Namespace) -> int:
 def cmd_export(args: argparse.Namespace) -> int:
     from rl_lab.export.cli import run_export
 
-    return run_export(args)
+    rc: int = run_export(args)
+    return rc
 
 
 def build_parser() -> argparse.ArgumentParser:

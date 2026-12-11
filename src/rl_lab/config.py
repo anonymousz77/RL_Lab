@@ -31,6 +31,9 @@ class RunConfig(_Strict):
     final_eval_episodes: int = Field(256, gt=0)
     checkpoint_every: int = Field(25, gt=0)
     torch_threads: int = Field(1, gt=0)
+    device: Literal["auto", "cpu", "cuda"] = Field(
+        "auto", description="network device; auto = cuda when available. Sampling is always on CPU."
+    )
 
 
 class EnvConfig(_Strict):
@@ -75,9 +78,12 @@ class BonusConfig(_Strict):
 class DistillConfig(_Strict):
     schedule: Literal["linear", "exponential", "constant", "adaptive"] = "linear"
     coef0: float = Field(1.0, ge=0)
-    anneal_frac: float = Field(0.5, gt=0, le=1, description="linear/adaptive: fraction of updates to reach 0")
-    decay: float = Field(0.995, gt=0, lt=1, description="exponential: per-update multiplier")
-    floor: float = Field(0.01, ge=0, description="exponential: coefficient below this is treated as 0")
+    anneal_frac: float = Field(
+        0.5, gt=0, le=1, description="fraction of all updates after which the teacher is off"
+    )
+    floor: float = Field(
+        0.01, gt=0, description="exponential: value reached at the end of the horizon"
+    )
 
 
 class PlannerConfig(_Strict):
@@ -152,8 +158,9 @@ class ExperimentConfig(_Strict):
         return -(-self.run.total_steps // self.steps_per_update)
 
 
-# Fields that do not change results and are excluded from the config hash.
-_NON_SEMANTIC = (("llm", "cache", "path"),)
+# Fields that do not change the experiment definition and are excluded from the config hash.
+# (The device actually used is recorded in each run's manifest.)
+_NON_SEMANTIC = (("llm", "cache", "path"), ("run", "device"), ("run", "torch_threads"))
 
 
 def config_hash(cfg: ExperimentConfig) -> str:

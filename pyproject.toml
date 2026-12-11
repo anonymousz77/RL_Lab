@@ -87,10 +87,14 @@ ignore = [
   "RUF003",
   "N803",
   "N806",     # math-style names (T, N, B) in RL code
+  "N812",     # `import torch.nn.functional as F` is the ecosystem convention
+  "PLR0917",  # positional args mirror the maths (e.g. compute_gae)
+  "PLC0415",  # lazy imports keep CLI start-up fast and spawn workers light
+  "PT018",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["PLR2004", "S101", "N802"]
+"tests/**" = ["PLR2004", "S101", "N802", "N818"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -98,6 +102,11 @@ strict = true
 files = ["src/rl_lab"]
 warn_unreachable = true
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# Subclasses of MiniGrid's partially typed env classes (code derived from LLM4Teach).
+module = ["rl_lab.envs.historical", "rl_lab.envs.doorkey"]
+disable_error_code = ["no-untyped-call", "override"]
 
 [[tool.mypy.overrides]]
 module = ["minigrid.*", "gymnasium.*", "onnxruntime.*", "onnx.*", "pyarrow.*", "matplotlib.*"]

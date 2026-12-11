@@ -96,9 +96,9 @@ def ppo_update(
     count = 0
     use_teacher = distill_coef > 0.0 and batch.teacher_probs is not None
     for _ in range(hp.epochs):
-        perm = torch.randperm(size)
+        perm = torch.randperm(size)  # CPU generator: identical RNG stream on every device
         for start in range(0, mb * hp.minibatches, mb):
-            idx = perm[start : start + mb]
+            idx = perm[start : start + mb].to(batch.obs.device)
             logits, values = model(batch.obs[idx])
             log_probs = F.log_softmax(logits, dim=-1)
             new_logp = log_probs.gather(1, batch.actions[idx].unsqueeze(1)).squeeze(1)
@@ -106,14 +106,12 @@ def ppo_update(
             adv = batch.advantages[idx]
             if hp.norm_adv:
                 adv = (adv - adv.mean()) / (adv.std() + 1e-8)
-            pg, approx_kl, clip_frac = clipped_policy_loss(
-                new_logp, batch.logp[idx], adv, hp.clip
-            )
+            pg, approx_kl, clip_frac = clipped_policy_loss(new_logp, batch.logp[idx], adv, hp.clip)
             v_loss = value_loss(
                 values, batch.values[idx], batch.returns[idx], hp.clip, hp.clip_vloss
             )
             loss = pg + hp.vf_coef * v_loss - hp.ent_coef * entropy
-            kl = torch.zeros(())
+            kl = torch.zeros((), device=loss.device)
             if use_teacher:
                 assert batch.teacher_probs is not None and batch.teacher_mask is not None
                 kl = teacher_kl(logits, batch.teacher_probs[idx], batch.teacher_mask[idx])

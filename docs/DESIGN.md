@@ -304,7 +304,7 @@ sequenceDiagram
      step falls back to `explore`.
 6. **Distribution.** Mixing with ε = 0.01 uniform keeps the KL finite.
 7. **Schedules.** `λ(t)`: `linear` (1.0 → 0 by 50% of training, default), `exponential`
-   (×0.995 per update), `constant` (1.0), and `adaptive` (LLM4Teach-style: decay
+   (geometric 1.0 → 0.01 over the same horizon, then 0), `constant` (1.0), and `adaptive` (LLM4Teach-style: decay
    faster when recent train success is high). The teacher is consulted only while
    `λ(t) > 0`; after that the run is plain PPO, which also stops LLM calls.
 

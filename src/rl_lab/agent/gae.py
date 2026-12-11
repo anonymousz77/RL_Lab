@@ -29,8 +29,8 @@ def compute_gae(
         ``(advantages, returns)`` with ``returns = advantages + values``.
     """
     steps = rewards.shape[0]
-    term = terminated.float()
-    trunc = truncated.float()
+    term = terminated.to(rewards.dtype)
+    trunc = truncated.to(rewards.dtype)
     done = torch.clamp(term + trunc, max=1.0)
     advantages = torch.zeros_like(rewards)
     last_adv = torch.zeros_like(last_values)

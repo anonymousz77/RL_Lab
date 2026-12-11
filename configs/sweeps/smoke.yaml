@@ -1,0 +1,26 @@
+# CI smoke sweep: three methods, one env, one seed, four tiny updates each.
+name: smoke
+groups:
+  - method: ppo
+    config: ../methods/ppo.yaml
+    envs: [simple]
+    seeds: [1]
+    set: &tiny
+      env.num_envs: 4
+      ppo.rollout: 16
+      ppo.minibatches: 2
+      run.total_steps: 256
+      run.eval_every: 2
+      run.eval_episodes: 2
+      run.final_eval_episodes: 4
+      run.device: cpu
+  - method: ppo_count
+    config: ../methods/ppo_count.yaml
+    envs: [simple]
+    seeds: [1]
+    set: *tiny
+  - method: teacher_oracle
+    config: ../methods/teacher_oracle.yaml
+    envs: [simple]
+    seeds: [1]
+    set: *tiny

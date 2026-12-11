@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import Any
+from typing import Any, cast
 
 import gymnasium as gym
 import numpy as np
@@ -74,9 +74,10 @@ class DoorKeyVecEnv:
         self._seeds = list(seeds)
         self._returns = np.zeros(num_envs, dtype=np.float64)
         self._lengths = np.zeros(num_envs, dtype=np.int64)
-        space = self.envs[0].observation_space["image"]
-        self.obs_shape: tuple[int, int, int] = tuple(space.shape)
-        self.action_count: int = int(self.envs[0].action_space.n)
+        space = cast(gym.spaces.Dict, self.envs[0].observation_space)["image"]
+        width, height, depth = cast(tuple[int, int, int], space.shape)
+        self.obs_shape: tuple[int, int, int] = (width, height, depth)
+        self.action_count: int = int(cast(gym.spaces.Discrete, self.envs[0].action_space).n)
         self.obs: UInt8Array = np.zeros((num_envs, *self.obs_shape), dtype=np.uint8)
 
     def reset(self) -> UInt8Array:

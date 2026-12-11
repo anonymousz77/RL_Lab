@@ -33,8 +33,12 @@ class DistillSchedule:
         elif c.schedule == "linear":
             self.coef = max(0.0, c.coef0 * (1.0 - self.update / self.anneal_updates))
         elif c.schedule == "exponential":
-            value = c.coef0 * c.decay**self.update
-            self.coef = 0.0 if value < c.floor else value
+            # Geometric decay from coef0 to `floor` over the anneal horizon, then off.
+            if self.update >= self.anneal_updates or c.coef0 == 0.0:
+                self.coef = 0.0
+            else:
+                ratio = c.floor / c.coef0
+                self.coef = c.coef0 * ratio ** (self.update / self.anneal_updates)
         else:  # adaptive (LLM4Teach-style competence-triggered decay)
             base = c.coef0 / self.anneal_updates
             multiplier = 3.0 if recent_success >= 0.3 else 2.0 if recent_success >= 0.1 else 1.0
