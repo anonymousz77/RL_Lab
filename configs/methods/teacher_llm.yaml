@@ -1,0 +1,14 @@
+# PPO + LLM4Teach-style teacher (LLM planner over options, soft teacher, annealed KL).
+extends: ../base.yaml
+teacher:
+  kind: llm
+  eps: 0.01
+  planner:
+    n_samples: 4
+    temperature: 0.7
+    max_tokens: 256
+    colors: auto
+  distill:
+    schedule: linear
+    coef0: 1.0
+    anneal_frac: 0.5

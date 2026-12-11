@@ -1,0 +1,38 @@
+# Shared settings for every method. Method files extend this and change only the plug-in.
+run:
+  seed: 1
+  total_steps: 1000000
+  eval_every: 10          # updates (= 20,480 env steps)
+  eval_episodes: 32
+  final_eval_episodes: 256
+  checkpoint_every: 25
+  torch_threads: 1
+env:
+  name: simple
+  num_envs: 16
+ppo:
+  rollout: 128            # 16 x 128 = 2,048 steps per update
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip: 0.2
+  epochs: 4
+  minibatches: 4
+  lr: 2.5e-4
+  adam_eps: 1.0e-5
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  norm_adv: true
+  clip_vloss: true
+model:
+  channels: [16, 32, 64]
+  hidden: 128
+  pool: true
+llm:
+  backend: ollama
+  model: qwen2.5:7b-instruct
+  base_url: http://127.0.0.1:11434
+  timeout_s: 60
+  max_retries: 4
+  max_reasks: 2
+  rate_limit_per_s: 20
