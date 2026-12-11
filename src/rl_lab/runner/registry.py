@@ -18,7 +18,13 @@ import psutil
 from rl_lab import __version__
 
 MANIFEST = "manifest.json"
-RUN_FILES = ("manifest.json", "config.yaml", "metrics.parquet", "eval_final.json", "llm_accounting.json")
+RUN_FILES = (
+    "manifest.json",
+    "config.yaml",
+    "metrics.parquet",
+    "eval_final.json",
+    "llm_accounting.json",
+)
 
 
 def runs_root() -> Path:
@@ -56,7 +62,9 @@ def hardware_info() -> dict[str, Any]:
         gpu = _run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"])
     cpu = platform.processor()
     if platform.system() == "Windows":
-        name = _run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Processor).Name"])
+        name = _run(
+            ["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Processor).Name"]
+        )
         cpu = name or cpu
     elif Path("/proc/cpuinfo").exists():
         for line in Path("/proc/cpuinfo").read_text().splitlines():
