@@ -1,0 +1,152 @@
+"""Command-line interface: ``rl-lab train | eval | sweep | report | export``."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from rl_lab import __version__
+from rl_lab.config import load_config, parse_value
+
+
+def _overrides(pairs: Sequence[str]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for pair in pairs:
+        if "=" not in pair:
+            raise SystemExit(f"--set expects key=value, got {pair!r}")
+        key, value = pair.split("=", 1)
+        out[key.strip()] = parse_value(value)
+    return out
+
+
+def cmd_train(args: argparse.Namespace) -> int:
+    from rl_lab.runner.registry import runs_root
+    from rl_lab.train.trainer import Trainer
+
+    overrides = _overrides(args.set)
+    if args.env:
+        overrides["env.name"] = args.env
+    if args.seed is not None:
+        overrides["run.seed"] = args.seed
+    if args.steps is not None:
+        overrides["run.total_steps"] = args.steps
+    cfg = load_config(args.config, overrides)
+    trainer_id = args.run_id or f"adhoc/{Path(args.config).stem}/{cfg.env.name}/s{cfg.run.seed}"
+    run_dir = Path(args.run_dir) if args.run_dir else runs_root() / trainer_id
+    trainer = Trainer(cfg, run_dir, trainer_id)
+    final = trainer.train(resume=not args.no_resume)
+    print(json.dumps(final, indent=2))
+    return 0
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    from rl_lab.agent.model import ActorCritic
+    from rl_lab.train.checkpoint import load_policy
+    from rl_lab.train.evaluate import evaluate
+
+    state = load_policy(Path(args.policy))
+    meta = state["meta"]
+    model = ActorCritic(
+        tuple(meta["obs_shape"]), meta["n_actions"], meta["channels"], meta["hidden"], meta["pool"]
+    )
+    model.load_state_dict(state["model"])
+    model.eval()
+    env = args.env or meta["env"]
+    res = evaluate(model, env, args.episodes, greedy=args.greedy, seed=args.seed)
+    print(json.dumps({"env": env, "greedy": args.greedy, **res.__dict__}, indent=2))
+    return 0
+
+
+def cmd_sweep(args: argparse.Namespace) -> int:
+    from rl_lab.runner.sweep import print_status, run_sweep
+
+    if args.status:
+        print_status(Path(args.sweep))
+        return 0
+    return run_sweep(
+        Path(args.sweep),
+        workers=args.workers,
+        llm_workers=args.llm_workers,
+        dry_run=args.dry_run,
+        only=args.only,
+    )
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    from rl_lab.report.build import build_report
+
+    build_report(
+        results=Path(args.results),
+        runs=Path(args.runs) if args.runs else None,
+        collect=args.collect,
+    )
+    return 0
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    from rl_lab.export.cli import run_export
+
+    return run_export(args)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="rl-lab", description=__doc__)
+    p.add_argument("--version", action="version", version=f"rl-lab {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    t = sub.add_parser("train", help="train one run (resumes if a checkpoint exists)")
+    t.add_argument("--config", required=True, help="method YAML (e.g. configs/methods/ppo.yaml)")
+    t.add_argument("--env", help="variant: simple | lava | colored | 8x8 | 12-14")
+    t.add_argument("--seed", type=int)
+    t.add_argument("--steps", type=int, help="override run.total_steps")
+    t.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    t.add_argument("--run-id")
+    t.add_argument("--run-dir")
+    t.add_argument("--no-resume", action="store_true")
+    t.set_defaults(func=cmd_train)
+
+    e = sub.add_parser("eval", help="evaluate a saved policy with the teacher off")
+    e.add_argument("--policy", required=True, help="path to a run's policy.pt")
+    e.add_argument("--env")
+    e.add_argument("--episodes", type=int, default=256)
+    e.add_argument("--greedy", action="store_true")
+    e.add_argument("--seed", type=int, default=0)
+    e.set_defaults(func=cmd_eval)
+
+    s = sub.add_parser("sweep", help="run a sweep file in a resumable process pool")
+    s.add_argument("sweep", help="sweep YAML (e.g. configs/sweeps/main.yaml)")
+    s.add_argument("--workers", type=int, default=10)
+    s.add_argument("--llm-workers", type=int, default=4)
+    s.add_argument("--only", help="substring filter on run ids")
+    s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--status", action="store_true")
+    s.set_defaults(func=cmd_sweep)
+
+    r = sub.add_parser("report", help="build figures and tables from results/")
+    r.add_argument("--results", default="results")
+    r.add_argument("--runs", help="runs root to collect from (default $RL_LAB_RUNS)")
+    r.add_argument("--collect", action="store_true", help="copy finished runs into results/")
+    r.set_defaults(func=cmd_report)
+
+    x = sub.add_parser("export", help="export ONNX policies and recorded episodes for the site")
+    x.add_argument("what", choices=["onnx", "episodes", "all"])
+    x.add_argument("--results", default="results")
+    x.add_argument("--runs", help="runs root (default $RL_LAB_RUNS)")
+    x.add_argument("--out", default="site/public/data")
+    x.add_argument("--layouts", type=int, default=6)
+    x.set_defaults(func=cmd_export)
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    rc: int = args.func(args)
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main())
