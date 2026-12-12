@@ -69,9 +69,21 @@ test("demo plays, scrubs, and restores its position from the URL", async ({ page
   await expect(page.locator('[data-route-for="teacher_llm"] [data-desc]')).toHaveText(/^Agent sees .*, holds .*\.$/);
 });
 
+test("responses carry the production security headers", async ({ request }) => {
+  const res = await request.get("/");
+  const csp = res.headers()["content-security-policy"] ?? "";
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(res.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(res.headers()["strict-transport-security"]).toContain("max-age=");
+});
+
 test("live mode runs the ONNX policies and matches the recorded greedy episodes", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "one browser size is enough for the runtime check");
   test.setTimeout(120_000);
+  // Runs under the production CSP: a blocked script, worker or wasm compile fails this test.
+  const errors = await noConsoleErrors(page);
   await page.goto("/?task=simple&layout=1&policy=greedy&step=0");
   await expect(page.locator("[data-live]")).toBeEnabled();
   await page.locator("[data-live]").click();
@@ -79,6 +91,7 @@ test("live mode runs the ONNX policies and matches the recorded greedy episodes"
   await expect(status).toContainText("Live:", { timeout: 90_000 });
   await expect(status).not.toContainText("differs");
   await expect(status).toContainText(/of \d+/);
+  expect(errors).toEqual([]);
 });
 
 test("curves: method toggles, task tabs and the keyboard read-out", async ({ page }) => {
@@ -102,10 +115,11 @@ test("curves: method toggles, task tabs and the keyboard read-out", async ({ pag
   await expect(page.locator("[data-announce]")).toContainText("steps:");
 });
 
-test("unknown addresses get the custom 404 page", async ({ page }) => {
-  const res = await page.goto("/404.html");
-  expect(res?.status()).toBe(200);
+test("unknown addresses get the custom 404 page with a 404 status", async ({ page }) => {
+  const res = await page.goto("/no-such-stop");
+  expect(res?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This stop is not served.");
+  await expect(page.locator("body")).toContainText("/no-such-stop");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -118,6 +132,6 @@ test("full-page screenshots", async ({ page }, info) => {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-full.png`, fullPage: true });
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-fold.png` });
-  await page.goto("/404.html");
+  await page.goto("/no-such-stop");
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-404.png` });
 });
