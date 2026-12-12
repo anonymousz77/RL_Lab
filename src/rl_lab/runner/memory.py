@@ -128,23 +128,26 @@ def _is_server_process(name: str, cmdline: list[str]) -> bool:
     return name.startswith("ollama") and "runner" in cmdline
 
 
-def server_commit_gb() -> float | None:
-    """Private commit of local inference server processes in GB, or None where unmeasured.
+if sys.platform == "win32":
 
-    Only Windows enforces a commit limit (and reports private bytes); elsewhere the commit
-    floor is not checked, so there is nothing to measure.
-    """
-    if sys.platform != "win32":
-        return None
-    total = 0
-    for proc in psutil.process_iter(["name", "cmdline"]):
-        try:
-            if not _is_server_process(proc.info.get("name") or "", proc.info.get("cmdline") or []):
+    def server_commit_gb() -> float | None:
+        """Private commit of local inference server processes in GB."""
+        total = 0
+        for proc in psutil.process_iter(["name", "cmdline"]):
+            try:
+                info = proc.info
+                if not _is_server_process(info.get("name") or "", info.get("cmdline") or []):
+                    continue
+                total += int(getattr(proc.memory_info(), "private", 0))
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
-            total += int(getattr(proc.memory_info(), "private", 0))
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
-            continue
-    return total / GB
+        return total / GB
+
+else:
+
+    def server_commit_gb() -> float | None:
+        """Only Windows enforces a commit limit; elsewhere there is nothing to measure."""
+        return None
 
 
 def is_local(base_url: str) -> bool:
