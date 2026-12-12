@@ -9,7 +9,10 @@ and (on Windows, where commit charge is a hard limit) of commit headroom.
 Runs that started recently have not reached their steady footprint yet, so their
 full estimate stays reserved for ``warmup_s`` seconds after launch. LLM models that
 pending or running runs will need but that are not loaded yet are reserved too, so
-a model being loaded later cannot push the machine past the floor.
+a model being loaded later cannot push the machine past the floor. A model that is
+loaded keeps growing until its first requests have allocated their GPU buffers; the
+gap between its expected footprint and the measured commit of the server processes
+stays reserved until it closes.
 """
 
 from __future__ import annotations
@@ -116,20 +119,49 @@ class ModelRef:
     model: str
 
 
+# Process names of local inference servers whose commit counts against loaded models.
+SERVER_PROCESSES = ("llama-server", "ollama_llama_server")
+
+
+def server_commit_gb() -> float:
+    """Private commit of the local inference server processes, in GB (0 where not measurable)."""
+    total = 0
+    for proc in psutil.process_iter(["name"]):
+        name = (proc.info.get("name") or "").lower()
+        if not name.startswith(SERVER_PROCESSES):
+            continue
+        try:
+            mem = proc.memory_info()
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+        # Windows reports private (committed) bytes; elsewhere commit is not a hard limit.
+        total += int(getattr(mem, "private", 0))
+    return total / GB
+
+
 def llm_reservation(
     needed: Iterable[ModelRef],
     loaded: Callable[[str], Mapping[str, int]],
     sizes: Callable[[str], Mapping[str, int]],
-    commit_factor: float = 1.25,
+    commit_factor: float = 1.85,
     ram_factor: float = 0.2,
+    server_commit: Callable[[], float] | None = None,
 ) -> Reservation:
-    """Memory to keep free for models that runs need but the server has not loaded yet.
+    """Memory to keep free for the models that pending or running runs need.
 
     ``loaded(base_url)`` maps loaded model names to their size in bytes, ``sizes(base_url)``
-    maps installed models to their file size. A fully GPU-offloaded model commits about its
-    file size in host memory (``commit_factor``) but keeps only a fraction resident.
+    maps installed models to their file size. A fully GPU-offloaded model commits about
+    ``commit_factor`` times its file size in host memory but keeps only a fraction resident:
+    on Windows the GPU allocations are charged to the commit limit as well. Measured for
+    qwen2.5:7b-instruct Q4_K_M (4.68 GB file) under Ollama 0.32 with full offload: the
+    server's private commit settles at 8.5 GB, a factor of 1.82.
+
+    Models not loaded yet reserve their whole estimate. If ``server_commit`` is given, loaded
+    models reserve the part of their estimate the servers have not committed yet, so a server
+    that is still allocating cannot push the machine past the floor.
     """
     total = Reservation()
+    expected_loaded_gb = 0.0
     by_server: dict[str, set[str]] = {}
     for ref in needed:
         by_server.setdefault(ref.base_url, set()).add(ref.model)
@@ -137,10 +169,13 @@ def llm_reservation(
         resident = loaded(base_url)
         installed = sizes(base_url)
         for model in models:
-            if model in resident:
-                continue
             size_gb = installed.get(model, 0) / GB
+            if model in resident:
+                expected_loaded_gb += size_gb * commit_factor
+                continue
             total = total + Reservation(size_gb * ram_factor, size_gb * commit_factor)
+    if server_commit is not None and expected_loaded_gb > 0:
+        total = total + Reservation(0.0, max(0.0, expected_loaded_gb - server_commit()))
     return total
 
 

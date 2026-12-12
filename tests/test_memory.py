@@ -10,6 +10,7 @@ from rl_lab.runner.memory import (
     Reservation,
     idle_models,
     llm_reservation,
+    server_commit_gb,
     snapshot,
 )
 
@@ -51,6 +52,33 @@ def test_llm_reservation_counts_only_models_not_yet_loaded() -> None:
     assert res.ram_gb > 0
     none = llm_reservation([], loaded.__getitem__, sizes.__getitem__)
     assert none == Reservation()
+
+
+def test_llm_reservation_holds_back_growth_of_loaded_models() -> None:
+    # A server commits more than the model file once its first requests allocate GPU buffers.
+    # Until the measured server commit reaches the expected footprint, the gap stays reserved.
+    server = "http://llm:11434"
+    loaded = {server: {"big": 5 * GB}}
+    sizes = {server: {"big": 4 * GB}}
+    need = [ModelRef(server, "big")]
+
+    def reserve(measured_gb: float) -> Reservation:
+        return llm_reservation(
+            need,
+            loaded.__getitem__,
+            sizes.__getitem__,
+            commit_factor=1.85,
+            server_commit=lambda: measured_gb,
+        )
+
+    assert abs(reserve(5.0).commit_gb - 2.4) < 1e-9
+    assert reserve(9.0) == Reservation()
+    # Without a measurement the loaded model is taken as settled (previous behaviour).
+    assert llm_reservation(need, loaded.__getitem__, sizes.__getitem__) == Reservation()
+
+
+def test_server_commit_is_a_non_negative_measurement() -> None:
+    assert server_commit_gb() >= 0.0
 
 
 def test_idle_models_are_loaded_models_nobody_needs() -> None:

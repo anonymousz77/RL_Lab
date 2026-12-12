@@ -47,6 +47,7 @@ from rl_lab.runner.memory import (
     Reservation,
     idle_models,
     llm_reservation,
+    server_commit_gb,
     snapshot,
 )
 from rl_lab.runner.registry import Manifest, runs_root
@@ -174,7 +175,9 @@ class _LLMServers:
     def reservation(self, unfinished: list[RunSpec]) -> Reservation:
         if not self.enabled:
             return Reservation()
-        return llm_reservation(self.needed(unfinished), loaded_models, installed_models)
+        return llm_reservation(
+            self.needed(unfinished), loaded_models, installed_models, server_commit=server_commit_gb
+        )
 
     def release_idle(self, unfinished: list[RunSpec]) -> None:
         if not self.enabled:
