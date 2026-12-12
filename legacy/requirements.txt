@@ -9,7 +9,7 @@ numpy>=1.26.0
 
 # ── Training utilities ────────────────────────────────────────────────────────
 tensorboard>=2.16.0     # logging + live_dashboard TensorBoard reader
-opencv-python>=4.9.0    # episode video recording
+opencv-python>=5.1.0.95    # episode video recording
 
 # ── Visualization & dashboard ─────────────────────────────────────────────────
 matplotlib>=3.8.0
