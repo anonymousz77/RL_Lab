@@ -13,7 +13,7 @@ opencv-python>=4.9.0    # episode video recording
 
 # ── Visualization & dashboard ─────────────────────────────────────────────────
 matplotlib>=3.8.0
-streamlit>=1.35.0       # live_dashboard.py
+streamlit>=1.68.0       # live_dashboard.py
 
 # ── Qwen LLM — local (free, recommended) ──────────────────────────────────────
 # Ollama client: just needs the `requests` library (already a transitive dep).
