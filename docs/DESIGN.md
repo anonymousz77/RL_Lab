@@ -213,8 +213,8 @@ GAE in tests):
 | envs × rollout | 16 × 128 = 2,048 steps/update | standard MiniGrid PPO |
 | γ, λ | 0.99, 0.95 | baseline |
 | clip ε, value clip | 0.2, 0.2 | baseline |
-| epochs × minibatches | 4 × 4 (512) | baseline |
-| Adam lr, eps | 2.5e-4, 1e-5 | baseline |
+| epochs × minibatches | 4 × 8 (256) | torch-ac / rl-starter-files (ADR-0011) |
+| Adam lr, eps | 1e-3, 1e-5 | torch-ac / rl-starter-files (ADR-0011) |
 | entropy coef | 0.01 | standard |
 | value coef, grad clip | 0.5, 0.5 | baseline |
 | advantage norm | per minibatch | CleanRL |

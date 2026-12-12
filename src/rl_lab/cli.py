@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -120,8 +121,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("sweep", help="run a sweep file in a resumable process pool")
     s.add_argument("sweep", help="sweep YAML (e.g. configs/sweeps/main.yaml)")
-    s.add_argument("--workers", type=int, default=10)
-    s.add_argument("--llm-workers", type=int, default=4)
+    s.add_argument(
+        "--workers", type=int, default=4, help="concurrent runs (each CUDA run commits ~2.8 GB)"
+    )
+    s.add_argument("--llm-workers", type=int, default=3)
     s.add_argument("--only", help="substring filter on run ids")
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--status", action="store_true")
@@ -143,7 +146,14 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+# One BLAS/OpenMP thread per process: runs are parallelised across processes, and
+# per-process thread pools multiply memory and contend for cores.
+THREAD_ENV = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    for var in THREAD_ENV:
+        os.environ.setdefault(var, "1")
     args = build_parser().parse_args(argv)
     rc: int = args.func(args)
     return rc
