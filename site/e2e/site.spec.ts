@@ -1,0 +1,123 @@
+// End-to-end checks of the built site at 375, 768 and 1440 px: structure, accessibility,
+// the demo (recorded and live), the curves, the 404 page, and full-page screenshots.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const SHOTS = ".impeccable/review";
+
+async function noConsoleErrors(page: Page): Promise<string[]> {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  return errors;
+}
+
+test("article renders with every section, a data table and no console errors", async ({ page }) => {
+  const errors = await noConsoleErrors(page);
+  const res = await page.goto("/");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/teach PPO to open the door/);
+  for (const id of ["demo", "method", "results", "ablations", "limits", "reproduce"])
+    await expect(page.locator(`#${id}`)).toBeAttached();
+  await expect(page.locator("table.arrivals tbody tr").first()).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("{{");
+  expect(errors).toEqual([]);
+});
+
+test("every in-page link points at an element that exists", async ({ page }) => {
+  await page.goto("/");
+  const hashes = await page.$$eval("a[href^='#'], a[href^='/#']", (as) =>
+    as.map((a) => (a.getAttribute("href") ?? "").split("#")[1] ?? "").filter(Boolean),
+  );
+  expect(hashes.length).toBeGreaterThan(5);
+  for (const h of new Set(hashes)) await expect(page.locator(`[id="${h}"]`), h).toHaveCount(1);
+});
+
+test("no automatically detectable accessibility violations", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("[data-demo]").scrollIntoViewIfNeeded();
+  await expect(page.locator("[data-play]")).toBeEnabled();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+});
+
+test("demo plays, scrubs, and restores its position from the URL", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.locator("[data-demo]");
+  await demo.scrollIntoViewIfNeeded();
+  const play = page.locator("[data-play]");
+  await expect(play).toBeEnabled();
+  const clock = page.locator("[data-clock]");
+  await play.click();
+  await expect(clock).not.toHaveText(/^0 \//, { timeout: 5_000 });
+  await play.click();
+  await page.locator("[data-fwd]").click();
+  const scrub = page.locator("[data-scrub]");
+  await scrub.fill("5");
+  await expect(clock).toHaveText(/^5 \//);
+  await expect(page).toHaveURL(/step=5/);
+  await page.locator("[data-layouts] button").nth(2).click();
+  await expect(page).toHaveURL(/layout=3/);
+  await scrub.fill("4");
+  await expect(page).toHaveURL(/step=4/);
+  await page.reload();
+  await expect(page.locator("[data-clock]")).toHaveText(/^4 \//);
+  await expect(page.locator("[data-layouts] button").nth(2)).toHaveAttribute("aria-pressed", "true");
+  // The route strip names the situation the LLM-taught student is in.
+  await expect(page.locator('[data-route-for="teacher_llm"] [data-desc]')).toHaveText(/^Agent sees .*, holds .*\.$/);
+});
+
+test("live mode runs the ONNX policies and matches the recorded greedy episodes", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "one browser size is enough for the runtime check");
+  test.setTimeout(120_000);
+  await page.goto("/?task=simple&layout=1&policy=greedy&step=0");
+  await expect(page.locator("[data-live]")).toBeEnabled();
+  await page.locator("[data-live]").click();
+  const status = page.locator("[data-live-status]");
+  await expect(status).toContainText("Live:", { timeout: 90_000 });
+  await expect(status).not.toContainText("differs");
+  await expect(status).toContainText(/of \d+/);
+});
+
+test("curves: method toggles, task tabs and the keyboard read-out", async ({ page }) => {
+  await page.goto("/#results");
+  const chip = page.locator('.chip[data-series="teacher_oracle"]');
+  if ((await chip.count()) > 0) {
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('.curve-panel:not([hidden]) .series[data-series="teacher_oracle"]').first()).toHaveClass(/is-on/);
+  }
+  const tabs = page.getByRole("tab");
+  if ((await tabs.count()) > 1) {
+    await tabs.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  }
+  const plot = page.locator(".curve-panel:not([hidden]) .plot");
+  await plot.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(plot.locator(".readout")).toBeVisible();
+  await expect(page.locator("[data-announce]")).toContainText("steps:");
+});
+
+test("unknown addresses get the custom 404 page", async ({ page }) => {
+  const res = await page.goto("/404.html");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This stop is not served.");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("full-page screenshots", async ({ page }, info) => {
+  await page.goto("/");
+  await page.locator("[data-demo]").scrollIntoViewIfNeeded();
+  await expect(page.locator("[data-play]")).toBeEnabled();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-full.png`, fullPage: true });
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-fold.png` });
+  await page.goto("/404.html");
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-404.png` });
+});
