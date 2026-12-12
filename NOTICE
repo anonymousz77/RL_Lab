@@ -1,0 +1,31 @@
+RL_Lab
+Copyright 2026 anonymousz77
+
+This product includes software derived from LLM4Teach
+(https://github.com/ZJLAB-AMMI/LLM4Teach), Copyright the LLM4Teach authors
+(Zhou Zihao, Hu Bin, et al.), licensed under the Apache License, Version 2.0.
+
+Derived files and the changes made to them:
+
+- legacy/algos/, legacy/env/, legacy/utils/
+    Copied from LLM4Teach (algos/, env/, utils/). Modified in the original `ppo`
+    branch of this repository: shallow grid copy in env/historicalobs.py for speed,
+    gymnasium 1.x reset() options forwarding, numpy 2.x int() cast in algos/model.py,
+    a torch_ac stub in utils/format.py, a strict object whitelist in
+    utils/symbolic_parser.py, and kickstarting-loss / entropy changes in algos/ppo.py.
+- src/rl_lab/envs/historical.py, doorkey.py, lava.py, colored.py
+    Re-implemented with type annotations from LLM4Teach env/historicalobs.py,
+    env/doorkey.py, env/lavadoorkey.py and env/coloreddoorkey.py. Dynamics, grid
+    generation and the historical observation encoding are unchanged.
+- src/rl_lab/agent/model.py
+    Network design follows LLM4Teach algos/model.py (MLPBase); a 2x2 max-pool layer
+    and 128-unit heads were added (see docs/adr/0010-model-and-cpu-training.md).
+- src/rl_lab/teacher/grammar.py
+    Plan grammar re-implemented from this repository's utils/symbolic_parser.py, which
+    extends the plan vocabulary used in LLM4Teach planner.py / mediator.py.
+- src/rl_lab/teacher/describe.py
+    Description format follows LLM4Teach mediator.py (RL2LLM).
+
+All other code in src/rl_lab (planners, option policies, teacher, distillation,
+Reflexion, LLM gateway, runner, registry, statistics, export) and in site/ is
+original to this repository.

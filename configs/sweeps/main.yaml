@@ -1,0 +1,30 @@
+# Main comparison: six methods x five DoorKey variants x five seeds, shared PPO recipe.
+# LLM methods first so the GPU-bound LLM runs overlap with CPU/GPU-bound PPO runs.
+name: main
+env_set:
+  12-14: {run.total_steps: 2000000}
+groups:
+  - method: teacher_llm
+    config: ../methods/teacher_llm.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]
+  - method: teacher_llm_reflexion
+    config: ../methods/teacher_llm_reflexion.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]
+  - method: teacher_oracle
+    config: ../methods/teacher_oracle.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]
+  - method: ppo
+    config: ../methods/ppo.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]
+  - method: ppo_count
+    config: ../methods/ppo_count.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]
+  - method: ppo_rnd
+    config: ../methods/ppo_rnd.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]
