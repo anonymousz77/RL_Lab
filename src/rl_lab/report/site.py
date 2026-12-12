@@ -114,7 +114,15 @@ def site_summary(registry: pd.DataFrame) -> dict[str, Any]:
     shas = sorted(set(main["git_sha"].dropna())) if "git_sha" in main.columns else []
     return {
         "methods": [{"id": m, "label": METHOD_LABEL[m]} for m in methods],
-        "envs": [{"id": e, "label": ENV_LABEL[e]} for e in envs],
+        "envs": [
+            {
+                "id": e,
+                "label": ENV_LABEL[e],
+                # The configured training budget; distillation ends at half of it.
+                "total_steps": int(main.loc[main["env"] == e, "total_steps"].max()),
+            }
+            for e in envs
+        ],
         "final": final,
         "efficiency": efficiency,
         "cost": cost,

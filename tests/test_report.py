@@ -38,6 +38,7 @@ def fake_run(
         "seed": seed,
         "status": "completed",
         "env_steps": steps[-1],
+        "total_steps": steps[-1],
         "wall_clock_s": 60.0,
         "config_hash": "0" * 64,
         "git": {"sha": "abc1234", "dirty": False},
@@ -60,6 +61,17 @@ LLM_ACCT = {
     "llm/latency_p50_s": 1.2,
     "llm/latency_p95_s": 2.5,
     "llm/cost_usd": 0.0,
+}
+
+# Every request answered by the shared cache: the gateway reports zero latency.
+CACHED_ACCT = {
+    **LLM_ACCT,
+    "llm/backend_calls": 0.0,
+    "llm/cache_hits": 40.0,
+    "llm/cache_hit_rate": 1.0,
+    "llm/total_tokens": 0.0,
+    "llm/latency_p50_s": 0.0,
+    "llm/latency_p95_s": 0.0,
 }
 
 
@@ -98,7 +110,7 @@ def test_site_summary_numbers_and_ablation_reference(tmp_path: Path) -> None:
             "colored",
             seed,
             1.0,
-            LLM_ACCT,
+            CACHED_ACCT if seed == 4 else LLM_ACCT,
         )
         fake_run(
             tmp_path,
@@ -119,6 +131,11 @@ def test_site_summary_numbers_and_ablation_reference(tmp_path: Path) -> None:
     assert ("teacher_llm", "reference") in labels and ("teacher_llm-qwen-3b", "qwen-3b") in labels
     eff = [e for e in summary["efficiency"] if e["method"] == "ppo" and e["threshold"] == 0.8]
     assert eff[0]["reached"] == 1 and eff[0]["n"] == 4  # only the 0.8 seed ends above 0.8
+    cost = {(c["method"], c["env"]): c for c in summary["cost"]}
+    # The cache-only seed has no latency sample, so it must not drag the mean towards zero.
+    assert cost[("teacher_llm", "colored")]["latency_p50_s"] == pytest.approx(1.2)
+    envs = {e["id"]: e for e in summary["envs"]}
+    assert envs["colored"]["total_steps"] > 0
     build_report(tmp_path)
     assert (tmp_path / "figures" / "learning_curves.png").exists()
     assert (tmp_path / "tables" / "final_success.md").exists()
