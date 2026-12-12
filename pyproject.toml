@@ -29,6 +29,7 @@ dependencies = [
   "psutil>=5.9",
   "onnx>=1.16",
   "onnxruntime>=1.18",
+  "tabulate>=0.9",
 ]
 
 [project.optional-dependencies]
