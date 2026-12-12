@@ -184,7 +184,7 @@ class OptionRunner:
         actions = self.act_set(plan, image, state)
         return None if actions is None else actions[0]
 
-    def _execute(
+    def _execute(  # noqa: PLR0911 - one return per option kind
         self,
         step: Step,
         image: npt.NDArray[np.uint8],
