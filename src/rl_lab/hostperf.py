@@ -16,33 +16,42 @@ _PROCESS_POWER_THROTTLING = 4  # PROCESS_INFORMATION_CLASS.ProcessPowerThrottlin
 _EXECUTION_SPEED = 0x1  # PROCESS_POWER_THROTTLING_EXECUTION_SPEED
 
 
+if sys.platform == "win32":
+
+    def _disable_on_windows() -> bool:
+        from ctypes import wintypes
+
+        class _State(ctypes.Structure):
+            _fields_ = [
+                ("Version", wintypes.ULONG),
+                ("ControlMask", wintypes.ULONG),
+                ("StateMask", wintypes.ULONG),
+            ]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.SetProcessInformation.argtypes = [
+            wintypes.HANDLE,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+        ]
+        kernel32.SetProcessInformation.restype = wintypes.BOOL
+        state = _State(1, _EXECUTION_SPEED, 0)
+        ok = kernel32.SetProcessInformation(
+            kernel32.GetCurrentProcess(),
+            _PROCESS_POWER_THROTTLING,
+            ctypes.byref(state),
+            ctypes.sizeof(state),
+        )
+        return bool(ok)
+
+else:
+
+    def _disable_on_windows() -> bool:
+        return False
+
+
 def disable_power_throttling() -> bool:
     """Opt the current process out of Windows EcoQoS throttling. Returns True on success."""
-    if sys.platform != "win32":
-        return False
-    from ctypes import wintypes
-
-    class _State(ctypes.Structure):
-        _fields_ = [
-            ("Version", wintypes.ULONG),
-            ("ControlMask", wintypes.ULONG),
-            ("StateMask", wintypes.ULONG),
-        ]
-
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
-    kernel32.SetProcessInformation.argtypes = [
-        wintypes.HANDLE,
-        ctypes.c_int,
-        ctypes.c_void_p,
-        wintypes.DWORD,
-    ]
-    kernel32.SetProcessInformation.restype = wintypes.BOOL
-    state = _State(1, _EXECUTION_SPEED, 0)
-    ok = kernel32.SetProcessInformation(
-        kernel32.GetCurrentProcess(),
-        _PROCESS_POWER_THROTTLING,
-        ctypes.byref(state),
-        ctypes.sizeof(state),
-    )
-    return bool(ok)
+    return _disable_on_windows()
