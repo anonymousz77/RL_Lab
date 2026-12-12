@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from rl_lab.envs import make_env
+from rl_lab.envs.registry import VARIANTS
 from rl_lab.export.episodes import layout, parity_fixtures, rollout, teacher_trace
 from rl_lab.export.onnx import export_onnx, load_actor_critic
 from rl_lab.runner.registry import runs_root
@@ -85,7 +86,7 @@ def run_export(args: argparse.Namespace) -> int:
             }
         manifest["envs"][env] = env_entry
     (out / "episodes.json").write_text(json.dumps(manifest), encoding="utf-8")
-    fixtures = parity_fixtures(sorted(set(registry["env"])), episodes=6, steps=200)
+    fixtures = parity_fixtures(list(VARIANTS), episodes=6, steps=200)
     fixture_path = Path("site/tests/fixtures/parity.json")
     fixture_path.parent.mkdir(parents=True, exist_ok=True)
     fixture_path.write_text(json.dumps(fixtures), encoding="utf-8")
