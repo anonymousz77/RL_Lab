@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 from pathlib import Path
 
 import numpy as np
 import onnx
+import pandas as pd
 
 from rl_lab.envs import make_env
+from rl_lab.export.cli import run_export
 from rl_lab.export.episodes import layout, parity_fixtures, rollout
 from rl_lab.export.onnx import export_onnx, load_actor_critic
 from rl_lab.train.trainer import Trainer
@@ -52,3 +56,44 @@ def test_parity_fixtures_cover_random_and_oracle_episodes() -> None:
     assert [e["policy"] for e in eps] == ["random", "oracle"]
     assert eps[1]["steps"][-1]["r"] > 0  # the oracle opens the door
     assert all({"desc", "plan", "current"} <= set(s) for s in eps[1]["steps"])
+
+
+def test_export_parts_update_one_manifest(tmp_path: Path) -> None:
+    runs = tmp_path / "runs"
+    run_id = "main/ppo/simple/s1"
+    Trainer(tiny("ppo"), runs / run_id, run_id, log=lambda _: None).train()
+    results = tmp_path / "results"
+    results.mkdir()
+    pd.DataFrame(
+        [
+            {
+                "sweep": "main",
+                "env": "simple",
+                "method": "ppo",
+                "seed": 1,
+                "run_id": run_id,
+                "final_success": 0.0,
+            }
+        ]
+    ).to_parquet(results / "registry.parquet")
+    out = tmp_path / "data"
+
+    def export(what: str) -> None:
+        args = argparse.Namespace(
+            what=what,
+            results=str(results),
+            runs=str(runs),
+            out=str(out),
+            layouts=2,
+            fixtures=str(tmp_path / "parity.json"),
+        )
+        assert run_export(args) == 0
+
+    export("onnx")
+    export("episodes")  # must keep the models written by "onnx"
+    entry = json.loads((out / "episodes.json").read_text())["envs"]["simple"]
+    assert entry["runs"] == {"ppo": run_id}
+    assert (out / entry["models"]["ppo"]["file"]).exists()
+    assert len(entry["layouts"]) == 2
+    assert set(entry["layouts"][0]["episodes"]["ppo"]) == {"greedy", "sampled"}
+    assert (tmp_path / "parity.json").exists()

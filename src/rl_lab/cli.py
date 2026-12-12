@@ -170,7 +170,12 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--results", default="results")
     x.add_argument("--runs", help="runs root (default $RL_LAB_RUNS)")
     x.add_argument("--out", default="site/public/data")
-    x.add_argument("--layouts", type=int, default=6)
+    x.add_argument("--layouts", type=int, default=8)
+    x.add_argument(
+        "--fixtures",
+        default="site/tests/fixtures/parity.json",
+        help="where to write the TypeScript environment's parity fixtures",
+    )
     x.set_defaults(func=cmd_export)
     return p
 

@@ -49,19 +49,30 @@ def run_export(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     registry = pd.read_parquet(results / "registry.parquet")
+    # "onnx" and "episodes" update their own parts of one manifest, so either can be rerun alone.
+    manifest_path = out / "episodes.json"
     manifest: dict[str, Any] = {"envs": {}}
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     for env in sorted(set(registry["env"])):
         chosen = pick_runs(registry, env)
         if not chosen:
             continue
-        env_entry: dict[str, Any] = {"runs": chosen, "models": {}, "layouts": []}
+        env_entry: dict[str, Any] = manifest["envs"].get(env, {})
+        if env_entry.get("runs") != chosen:
+            env_entry = {}  # a different run was picked: nothing recorded for the old one applies
+        env_entry.setdefault("models", {})
+        env_entry.setdefault("layouts", [])
+        env_entry["runs"] = chosen
         if args.what in ("onnx", "all"):
+            env_entry["models"] = {}
             for method, run_id in chosen.items():
                 path = out / "models" / f"{env}-{method}.onnx"
                 report = export_onnx(runs / run_id / "policy.pt", path, _check_obs(env))
                 env_entry["models"][method] = {"file": f"models/{path.name}", **report}
         if args.what in ("episodes", "all"):
             models = {m: load_actor_critic(runs / r / "policy.pt")[0] for m, r in chosen.items()}
+            env_entry["layouts"] = []
             for i in range(args.layouts):
                 seed = 30_000 + i
                 env_obj = make_env(env)
@@ -85,10 +96,10 @@ def run_export(args: argparse.Namespace) -> int:
                 if m.startswith("teacher_llm")
             }
         manifest["envs"][env] = env_entry
-    (out / "episodes.json").write_text(json.dumps(manifest), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     fixtures = parity_fixtures(list(VARIANTS), episodes=6, steps=200)
-    fixture_path = Path("site/tests/fixtures/parity.json")
+    fixture_path = Path(args.fixtures)
     fixture_path.parent.mkdir(parents=True, exist_ok=True)
     fixture_path.write_text(json.dumps(fixtures), encoding="utf-8")
-    print(f"[export] wrote {out / 'episodes.json'} and {fixture_path}")
+    print(f"[export] wrote {manifest_path} and {fixture_path}")
     return 0
