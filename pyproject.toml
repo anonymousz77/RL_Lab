@@ -49,7 +49,7 @@ dev = [
   "pytest-cov>=5",
   "hypothesis>=6.100",
   "ruff>=0.6",
-  "mypy>=1.11",
+  "mypy>=2.4.1",
   "types-PyYAML",
   "types-psutil",
   "pandas-stubs",
