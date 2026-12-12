@@ -32,11 +32,9 @@ class MemorySnapshot:
     """Commit limit minus commit charge; ``None`` where the OS overcommits (Linux, macOS)."""
 
 
-def _windows_commit_headroom() -> float | None:
-    if sys.platform != "win32":
-        return None
+if sys.platform == "win32":
 
-    class MemoryStatusEx(ctypes.Structure):
+    class _MemoryStatusEx(ctypes.Structure):
         _fields_ = [
             ("dwLength", ctypes.c_ulong),
             ("dwMemoryLoad", ctypes.c_ulong),
@@ -49,18 +47,25 @@ def _windows_commit_headroom() -> float | None:
             ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
         ]
 
-    status = MemoryStatusEx()
-    status.dwLength = ctypes.sizeof(MemoryStatusEx)
-    kernel32 = ctypes.windll.kernel32
-    if not kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+    def _commit_headroom() -> float | None:
+        """Commit limit minus commit charge (GlobalMemoryStatusEx.ullAvailPageFile)."""
+        status = _MemoryStatusEx()
+        status.dwLength = ctypes.sizeof(_MemoryStatusEx)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None
+        return float(status.ullAvailPageFile) / GB
+
+else:
+
+    def _commit_headroom() -> float | None:
+        """Linux and macOS overcommit: there is no hard commit limit to respect."""
         return None
-    return float(status.ullAvailPageFile) / GB
 
 
 def snapshot() -> MemorySnapshot:
     return MemorySnapshot(
         available_gb=psutil.virtual_memory().available / GB,
-        commit_headroom_gb=_windows_commit_headroom(),
+        commit_headroom_gb=_commit_headroom(),
     )
 
 
