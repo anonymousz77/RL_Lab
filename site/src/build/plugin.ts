@@ -5,7 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
-import { demoFigure, loadManifest } from "./demo.ts";
+import { demoFigure, loadManifest, ROUTE_METHODS } from "./demo.ts";
+import { DEMO_METHODS } from "../methods.ts";
 import { finalCell, loadSiteData, resultsDir, type SiteData } from "./data.ts";
 import {
   ablations,
@@ -42,10 +43,35 @@ function liveMegabytes(root: string, manifest: DemoManifest): number {
   return (runtime + Math.max(0, ...perTask)) / 1e6;
 }
 
+/**
+ * Every task the results cover must have its demo: an episode of each demo method on every layout,
+ * a policy to run live, and the teachers' traces. Partial exports pass only while sweeps run.
+ */
+export function demoGaps(manifest: DemoManifest, tasks: readonly string[]): string[] {
+  const gaps: string[] = [];
+  for (const task of tasks) {
+    const env = manifest.envs[task];
+    if (!env || env.layouts.length === 0) {
+      gaps.push(`${task}: no layouts`);
+      continue;
+    }
+    for (const m of DEMO_METHODS) {
+      if (!env.models[m]) gaps.push(`${task}/${m}: no ONNX policy`);
+      if (env.layouts.some((l) => !l.episodes[m])) gaps.push(`${task}/${m}: missing episodes`);
+    }
+    for (const m of ROUTE_METHODS) if (!env.traces?.[m]) gaps.push(`${task}/${m}: no teacher trace`);
+  }
+  return gaps;
+}
+
 export function loadContext(root: string): SiteContext {
   const manifest = loadManifest(root);
+  const data = loadSiteData(root);
+  const gaps = demoGaps(manifest, data.summary.envs.map((e) => e.id));
+  if (gaps.length && process.env["RL_LAB_ALLOW_PARTIAL"] !== "1")
+    throw new Error(`episodes.json is incomplete (set RL_LAB_ALLOW_PARTIAL=1 only while sweeps run): ${gaps.join("; ")}`);
   return {
-    data: loadSiteData(root),
+    data,
     manifest,
     liveMegabytes: liveMegabytes(root, manifest),
     siteUrl: (process.env["SITE_URL"] ?? "https://rl-lab.vercel.app").replace(/\/$/, ""),
