@@ -11,6 +11,9 @@ Re-implemented (typed, no I/O side effects) from this repository's
     KIND   := "key" | "door"
     COLOR  := "red" | "green" | "blue" | "purple" | "yellow" | "grey"
 
+Verbs only take objects they can act on: ``pick up``/``drop`` take keys, ``open`` takes
+doors, ``go to`` takes either.
+
 LLM output is parsed as data and checked against this grammar; nothing is evaluated.
 """
 
@@ -55,6 +58,12 @@ class Step:
 
 
 Plan = tuple[Step, ...]
+ALLOWED_KINDS: dict[Verb, tuple[str, ...]] = {
+    Verb.GO_TO: ("key", "door"),
+    Verb.PICK_UP: ("key",),
+    Verb.DROP: ("key",),
+    Verb.OPEN: ("door",),
+}
 
 
 class GrammarError(ValueError):
@@ -88,7 +97,10 @@ def parse_step(text: str) -> Step:
     m = _STEP_RE.match(s)
     if m is None:
         raise GrammarError(f"not a valid step: {text!r}")
-    return Step(Verb(m.group(1)), parse_object(m.group(2)))
+    verb, obj = Verb(m.group(1)), parse_object(m.group(2))
+    if obj.kind not in ALLOWED_KINDS[verb]:
+        raise GrammarError(f"cannot {verb.value} a {obj.kind}")
+    return Step(verb, obj)
 
 
 def parse_plan(steps: str | list[str] | tuple[str, ...]) -> Plan:
@@ -122,5 +134,5 @@ def step_vocabulary(with_colors: bool) -> list[str]:
         objects += [ObjectRef(k, c) for k in KINDS for c in COLORS]
     vocab = [Verb.EXPLORE.value]
     for verb in (Verb.GO_TO, Verb.PICK_UP, Verb.OPEN, Verb.DROP):
-        vocab += [str(Step(verb, o)) for o in objects]
+        vocab += [str(Step(verb, o)) for o in objects if o.kind in ALLOWED_KINDS[verb]]
     return vocab

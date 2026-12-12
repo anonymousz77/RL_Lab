@@ -21,9 +21,13 @@ from rl_lab.teacher.grammar import (
 objects = st.builds(
     ObjectRef, st.sampled_from(["key", "door"]), st.one_of(st.none(), st.sampled_from(COLORS))
 )
+keys = st.builds(ObjectRef, st.just("key"), st.one_of(st.none(), st.sampled_from(COLORS)))
+doors = st.builds(ObjectRef, st.just("door"), st.one_of(st.none(), st.sampled_from(COLORS)))
 steps = st.one_of(
     st.just(Step(Verb.EXPLORE)),
-    st.builds(Step, st.sampled_from([Verb.GO_TO, Verb.PICK_UP, Verb.OPEN, Verb.DROP]), objects),
+    st.builds(Step, st.just(Verb.GO_TO), objects),
+    st.builds(Step, st.sampled_from([Verb.PICK_UP, Verb.DROP]), keys),
+    st.builds(Step, st.just(Verb.OPEN), doors),
 )
 
 
@@ -52,6 +56,9 @@ def test_arbitrary_text_never_raises_unexpected(text: str) -> None:
         "use <key>",
         "go to <pink key>",
         "",
+        "drop <door>",
+        "pick up <door>",
+        "open <key>",
     ],
 )
 def test_rejects_off_grammar_steps(bad: str) -> None:
@@ -62,7 +69,9 @@ def test_rejects_off_grammar_steps(bad: str) -> None:
 def test_normalisation_and_vocabulary() -> None:
     assert parse_step("  Go To <Blue  Key>. ") == Step(Verb.GO_TO, ObjectRef("key", "blue"))
     vocab = step_vocabulary(with_colors=True)
-    assert len(vocab) == 1 + 4 * (2 + 2 * len(COLORS))
+    per_kind = 1 + len(COLORS)
+    assert len(vocab) == 1 + 2 * per_kind + 3 * per_kind
+    assert len(step_vocabulary(with_colors=False)) == 6
     assert all(parse_step(v) for v in vocab)
     assert "go to <key>" in step_vocabulary(with_colors=False)
 

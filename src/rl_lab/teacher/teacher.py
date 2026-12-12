@@ -55,12 +55,12 @@ class DoorKeyTeacher:
             dist = self.planner.plan(state, desc)
             p = np.zeros(a_count, dtype=np.float64)
             for plan, weight in zip(dist.plans, dist.probs, strict=True):
-                action = self.options.act(plan, obs[i], state)
-                if action is None:
+                actions = self.options.act_set(plan, obs[i], state)
+                if actions is None:
                     p += weight / a_count
                     self.exhausted += 1
                 else:
-                    p[action] += weight
+                    p[list(actions)] += weight / len(actions)
             out[i] = (1.0 - self.eps) * p + self.eps / a_count
             if self.tracker is not None:
                 self.tracker.situation(i, desc, ", ".join(str(s) for s in dist.top()))

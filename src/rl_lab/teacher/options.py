@@ -1,9 +1,10 @@
 """Option policies: deterministic shortest-path controllers over (x, y, direction).
 
-Each option turns one plan step into a primitive MiniGrid action using only the
+Each option turns one plan step into primitive MiniGrid actions using only the
 observation. Paths are computed by reverse breadth-first search from the set of goal
 poses; the resulting distance field is cached per (walkable map, goal set), so it is
-recomputed only when the agent reveals new tiles or the target changes.
+recomputed only when the agent reveals new tiles or the target changes. Options return
+*every* action on a shortest path, so the teacher can spread probability over ties.
 """
 
 from __future__ import annotations
@@ -62,13 +63,20 @@ def distance_field(walk: npt.NDArray[np.bool_], goals: Iterable[Pose]) -> list[i
     return dist
 
 
-def best_action(dist: list[int], walk: npt.NDArray[np.bool_], pose: Pose) -> tuple[int | None, int]:
-    """(action, remaining distance). Action is None if at goal or unreachable."""
+def optimal_actions(
+    dist: list[int], walk: npt.NDArray[np.bool_], pose: Pose
+) -> tuple[tuple[int, ...], int]:
+    """(every action on a shortest path, remaining distance).
+
+    About a fifth of navigation states have ties (e.g. a target directly behind the agent
+    can be reached by turning either way); returning all of them gives the student a
+    consistent target instead of an arbitrary tie-break. Empty if at goal or unreachable.
+    """
     W, H = walk.shape
     x, y, d = pose
     here = dist[(x * H + y) * 4 + d]
     if here in (0, INF):
-        return None, here
+        return (), here
     dx, dy = DIR_TO_VEC[d]
     fx, fy = x + dx, y + dy
     options: list[tuple[int, int]] = []
@@ -76,8 +84,16 @@ def best_action(dist: list[int], walk: npt.NDArray[np.bool_], pose: Pose) -> tup
         options.append((dist[(fx * H + fy) * 4 + d], FORWARD))
     options.append((dist[(x * H + y) * 4 + (d - 1) % 4], LEFT))
     options.append((dist[(x * H + y) * 4 + (d + 1) % 4], RIGHT))
-    value, action = min(options, key=lambda t: t[0])  # stable: forward, left, right
-    return (action if value < here else None), here
+    best = min(v for v, _ in options)
+    if best >= here:
+        return (), here
+    return tuple(a for v, a in options if v == best), here
+
+
+def best_action(dist: list[int], walk: npt.NDArray[np.bool_], pose: Pose) -> tuple[int | None, int]:
+    """(one shortest-path action preferring forward, left, right; remaining distance)."""
+    actions, here = optimal_actions(dist, walk, pose)
+    return (actions[0] if actions else None), here
 
 
 def face_goals(targets: Iterable[tuple[int, int]]) -> list[Pose]:
@@ -115,7 +131,7 @@ def explore_goals(image: npt.NDArray[np.uint8], walk: npt.NDArray[np.bool_]) -> 
 
 
 class OptionRunner:
-    """Turns (plan, observation) into a primitive action, with a distance-field cache."""
+    """Turns (plan, observation) into primitive actions, with a distance-field cache."""
 
     def __init__(self, cache_size: int = 256) -> None:
         self._cache: OrderedDict[tuple[bytes, tuple[Pose, ...]], list[int]] = OrderedDict()
@@ -139,20 +155,23 @@ class OptionRunner:
 
     def navigate(
         self, walk: npt.NDArray[np.bool_], goals: list[Pose], state: SymbolicState
-    ) -> int | None:
+    ) -> tuple[int, ...]:
         if not goals:
-            return None
-        action, _ = best_action(self._field(walk, goals), walk, (*state.agent_pos, state.agent_dir))
-        return action
+            return ()
+        pose = (*state.agent_pos, state.agent_dir)
+        actions, _ = optimal_actions(self._field(walk, goals), walk, pose)
+        return actions
 
     def explore(
         self, image: npt.NDArray[np.uint8], walk: npt.NDArray[np.bool_], state: SymbolicState
-    ) -> int:
-        action = self.navigate(walk, explore_goals(image, walk), state)
-        return LEFT if action is None else action
+    ) -> tuple[int, ...]:
+        """Head for the nearest unseen tile; spin left when nothing reachable is unseen."""
+        return self.navigate(walk, explore_goals(image, walk), state) or (LEFT,)
 
-    def act(self, plan: Plan, image: npt.NDArray[np.uint8], state: SymbolicState) -> int | None:
-        """Action for the first unfinished step, or None if every step is finished."""
+    def act_set(
+        self, plan: Plan, image: npt.NDArray[np.uint8], state: SymbolicState
+    ) -> tuple[int, ...] | None:
+        """Equally good actions for the first unfinished step; None if all steps are done."""
         walk = walkable_map(image)
         for i, step in enumerate(plan):
             if step_done(step, plan[i + 1 :], state, image):
@@ -160,32 +179,36 @@ class OptionRunner:
             return self._execute(step, image, walk, state)
         return None
 
-    def _execute(  # noqa: PLR0911 - one return per option kind
+    def act(self, plan: Plan, image: npt.NDArray[np.uint8], state: SymbolicState) -> int | None:
+        """One action (forward, then left, then right preferred among ties)."""
+        actions = self.act_set(plan, image, state)
+        return None if actions is None else actions[0]
+
+    def _execute(
         self,
         step: Step,
         image: npt.NDArray[np.uint8],
         walk: npt.NDArray[np.bool_],
         state: SymbolicState,
-    ) -> int:
+    ) -> tuple[int, ...]:
         if step.verb is Verb.EXPLORE:
             return self.explore(image, walk, state)
         assert step.obj is not None
         if step.verb is Verb.DROP:
             if facing_kind(state, image) == EMPTY:
-                return DROP
+                return (DROP,)
             fronts = np.argwhere(image[:, :, 0] == EMPTY).tolist()
-            action = self.navigate(walk, face_goals((int(a), int(b)) for a, b in fronts), state)
-            return LEFT if action is None else action
+            goals = face_goals((int(a), int(b)) for a, b in fronts)
+            return self.navigate(walk, goals, state) or (LEFT,)
         targets = positions(step.obj, state)
         if not targets:  # the object has not been seen: look for it
             return self.explore(image, walk, state)
         if state.front in targets:
             if step.verb is Verb.PICK_UP:
-                return PICKUP
+                return (PICKUP,)
             if step.verb is Verb.OPEN:
-                return TOGGLE
-        action = self.navigate(walk, face_goals(targets), state)
-        return self.explore(image, walk, state) if action is None else action
+                return (TOGGLE,)
+        return self.navigate(walk, face_goals(targets), state) or self.explore(image, walk, state)
 
 
 def positions(ref: ObjectRef, state: SymbolicState) -> list[tuple[int, int]]:

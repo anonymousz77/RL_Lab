@@ -146,3 +146,14 @@ def test_llm_planner_rejects_colours_in_uncoloured_task() -> None:
     env = make_env("simple").unwrapped
     env.reset(seed=1)
     assert planner.plan(extract(env.gen_obs()["image"]), "d").source == "fallback"
+
+
+def test_ties_are_split_evenly() -> None:
+    walk = np.zeros((7, 7), dtype=bool)
+    walk[1:6, 1:6] = True
+    # Target directly behind the agent: turning left or right is equally short.
+    dist = distance_field(walk, face_goals([(2, 3)]))
+    from rl_lab.teacher.options import optimal_actions
+
+    actions, remaining = optimal_actions(dist, walk, (3, 3, 0))
+    assert set(actions) == {LEFT, RIGHT} and remaining == 2
