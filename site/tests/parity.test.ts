@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DoorKeyEnv, type Layout } from "../src/env/doorkey";
+import { currentStep, describe as describeState, extract, parseStep } from "../src/env/symbolic";
 
 interface FixtureStep {
   a: number;
@@ -10,6 +11,9 @@ interface FixtureStep {
   r: number;
   term: boolean;
   trunc: boolean;
+  desc: string;
+  plan: string[];
+  current: number;
 }
 interface FixtureEpisode {
   policy: "random" | "oracle";
@@ -65,6 +69,9 @@ describe("DoorKey TypeScript port matches the Python environments", () => {
             expect(out.reward, where).toBeCloseTo(s.r, 12);
             expect(out.terminated, where).toBe(s.term);
             expect(out.truncated, where).toBe(s.trunc);
+            const state = extract(out.obs, ep.layout.width, h);
+            expect(describeState(state, name === "colored"), where).toBe(s.desc);
+            expect(currentStep(s.plan.map(parseStep), state), where).toBe(s.current);
           });
         });
       });

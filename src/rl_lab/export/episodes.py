@@ -44,7 +44,7 @@ def parity_fixtures(
     pickups of nothing, toggles of walls); odd-numbered ones follow the oracle teacher, so
     key pickups, door opening, lava deaths are avoided and the success reward is exercised.
     """
-    from rl_lab.teacher.options import OptionRunner
+    from rl_lab.teacher.options import OptionRunner, step_done
     from rl_lab.teacher.planners import OraclePlanner
 
     rng = np.random.default_rng(seed)
@@ -73,6 +73,19 @@ def parity_fixtures(
                 else:
                     a = int(rng.integers(0, 7))
                 obs, r, term, trunc, _ = env.step(a)
+                # What the site derives from each observation: the planner's text and, for
+                # the oracle's plan in that situation, the first unfinished step.
+                state = extract(obs["image"])
+                desc = describe(state, colored)
+                plan = planner.plan(state, desc).top()
+                current = next(
+                    (
+                        i
+                        for i, step in enumerate(plan)
+                        if not step_done(step, plan[i + 1 :], state, obs["image"])
+                    ),
+                    -1,
+                )
                 rec["steps"].append(
                     {
                         "a": a,
@@ -80,6 +93,9 @@ def parity_fixtures(
                         "r": float(r),
                         "term": bool(term),
                         "trunc": bool(trunc),
+                        "desc": desc,
+                        "plan": [str(step) for step in plan],
+                        "current": current,
                     }
                 )
                 if term or trunc:
