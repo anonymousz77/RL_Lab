@@ -38,23 +38,46 @@ def b64(obs: np.ndarray) -> str:
 def parity_fixtures(
     env_names: list[str], episodes: int, steps: int, seed: int = 0
 ) -> dict[str, Any]:
-    """Random-action episodes with every observation, reward and end flag, per variant."""
+    """Episodes with every observation, reward and end flag, per variant.
+
+    Even-numbered episodes take uniform random actions (broad coverage of turns, bumps,
+    pickups of nothing, toggles of walls); odd-numbered ones follow the oracle teacher, so
+    key pickups, door opening, lava deaths are avoided and the success reward is exercised.
+    """
+    from rl_lab.teacher.options import OptionRunner
+    from rl_lab.teacher.planners import OraclePlanner
+
     rng = np.random.default_rng(seed)
     out: dict[str, Any] = {}
     for name in env_names:
         env = make_env(name)
+        colored = name == "colored"
+        planner = OraclePlanner(colored, "blue" if colored else None)
+        runner = OptionRunner()
         records = []
         for ep in range(episodes):
+            policy = "oracle" if ep % 2 else "random"
             obs, _ = env.reset(seed=20_000 + ep)
-            rec: dict[str, Any] = {"layout": layout(env), "obs0": b64(obs["image"]), "steps": []}
+            rec: dict[str, Any] = {
+                "policy": policy,
+                "layout": layout(env),
+                "obs0": b64(obs["image"]),
+                "steps": [],
+            }
             for _ in range(steps):
-                a = int(rng.integers(0, 7))
+                if policy == "oracle":
+                    state = extract(obs["image"])
+                    plan = planner.plan(state, describe(state, colored)).top()
+                    chosen = runner.act(plan, obs["image"], state)
+                    a = 0 if chosen is None else int(chosen)
+                else:
+                    a = int(rng.integers(0, 7))
                 obs, r, term, trunc, _ = env.step(a)
                 rec["steps"].append(
                     {
                         "a": a,
                         "obs": b64(obs["image"]),
-                        "r": round(float(r), 6),
+                        "r": float(r),
                         "term": bool(term),
                         "trunc": bool(trunc),
                     }
@@ -62,7 +85,7 @@ def parity_fixtures(
                 if term or trunc:
                     break
             records.append(rec)
-        out[name] = {"shape": list(variant(name).kwargs.values())[:0] or None, "episodes": records}
+        out[name] = {"gym_id": variant(name).gym_id, "episodes": records}
     return out
 
 
