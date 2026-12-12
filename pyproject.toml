@@ -99,6 +99,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004", "S101", "N802", "N818"]
+"src/rl_lab/report/*.py" = ["E501"]  # table captions
 
 [tool.mypy]
 python_version = "3.11"
