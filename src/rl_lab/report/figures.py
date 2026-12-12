@@ -168,10 +168,14 @@ def plot_final(registry: pd.DataFrame, out: Path, theme: Theme) -> list[Path]:
     envs = [e for e, _ in ENVS if e in set(main["env"])]
     methods = [m for m, _ in METHODS if m in set(main["method"])]
     fig, axes = plt.subplots(
-        1, len(envs) + 1, figsize=(2.3 * (len(envs) + 1), 0.45 * len(methods) + 1.2), sharey=True
+        1,
+        len(envs) + 1,
+        figsize=(2.3 * (len(envs) + 1), 0.45 * len(methods) + 1.2),
+        sharey=True,
+        squeeze=False,
     )
     fig.patch.set_facecolor(theme.surface)
-    for ax, env in zip(axes, [*envs, "all"], strict=True):
+    for ax, env in zip(axes[0], [*envs, "all"], strict=True):
         _style_axes(ax, theme)
         ax.grid(True, axis="x", color=theme.grid, linewidth=0.8)
         ax.grid(False, axis="y")
@@ -194,10 +198,10 @@ def plot_final(registry: pd.DataFrame, out: Path, theme: Theme) -> list[Path]:
             )
         ax.set_xlim(-0.03, 1.03)
         ax.set_title("All envs" if env == "all" else ENV_LABEL[env], fontsize=8, loc="left")
-    axes[0].set_yticks(
+    axes[0, 0].set_yticks(
         range(len(methods)), [METHOD_LABEL[m] for m in methods], color=theme.text, fontsize=8
     )
-    axes[0].invert_yaxis()
+    axes[0, 0].invert_yaxis()
     fig.supxlabel("final success with the teacher off (IQM, 95% CI)", fontsize=8, color=theme.muted)
     fig.tight_layout()
     return _save(fig, out, "final_success", theme)

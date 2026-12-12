@@ -105,15 +105,16 @@ def build_registry(results: Path) -> pd.DataFrame:
             "cost_usd",
         ):
             row[f"llm_{key}"] = acct.get(f"llm/{key}")
-        if acct:
+        # Oracle teachers also write llm_accounting.json (planner stats only, no llm/* keys).
+        if "llm/calls" in acct:
             row["llm_calls_per_1k_steps"] = 1000 * acct["llm/calls"] / steps
             row["llm_backend_calls_per_1k_steps"] = 1000 * acct["llm/backend_calls"] / steps
             row["llm_tokens_per_1k_steps"] = 1000 * acct["llm/total_tokens"] / steps
             row["llm_all_tokens_per_1k_steps"] = (
                 1000 * (acct["llm/total_tokens"] + acct["llm/cached_tokens"]) / steps
             )
-            row["reflections"] = acct.get("reflexion/reflections")
-            row["memory_size"] = acct.get("reflexion/memory_size")
+        row["reflections"] = acct.get("reflexion/reflections")
+        row["memory_size"] = acct.get("reflexion/memory_size")
         rows.append(row)
     df = pd.DataFrame(rows)
     if not df.empty:

@@ -25,13 +25,16 @@ def build_report(results: Path, runs: Path | None = None, collect: bool = False)
         return
     fig_dir, tab_dir = results / "figures", results / "tables"
     curves = figures.eval_curves(results / "runs", registry)
-    for theme in (figures.LIGHT, figures.DARK):
-        figures.plot_learning_curves(curves, fig_dir, theme)
-        figures.plot_final(registry, fig_dir, theme)
-    tables.final_success(registry, tab_dir)
-    tables.sample_efficiency(registry, tab_dir)
-    tables.llm_cost(registry, tab_dir)
-    tables.wall_clock(registry, tab_dir)
+    if curves:
+        for theme in (figures.LIGHT, figures.DARK):
+            figures.plot_learning_curves(curves, fig_dir, theme)
+            figures.plot_final(registry, fig_dir, theme)
+        tables.final_success(registry, tab_dir)
+        tables.sample_efficiency(registry, tab_dir)
+        tables.llm_cost(registry, tab_dir)
+        tables.wall_clock(registry, tab_dir)
+    else:
+        print("[report] no runs from the main sweep yet; main figures and tables skipped")
     tables.legacy_table(Path.cwd(), tab_dir)
     tables.sensitivity(registry, tab_dir)
     _, ablation_points = tables.ablations(registry, tab_dir)
