@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import sys
+
 from rl_lab.runner.memory import (
     GB,
     MemoryBudget,
     MemorySnapshot,
     ModelRef,
     Reservation,
+    _is_server_process,
     idle_models,
+    is_local,
     llm_reservation,
     server_commit_gb,
     snapshot,
@@ -42,11 +46,13 @@ def test_snapshot_reports_positive_memory() -> None:
     assert snap.commit_headroom_gb is None or snap.commit_headroom_gb > 0
 
 
+LOCAL = "http://127.0.0.1:11434"
+
+
 def test_llm_reservation_counts_only_models_not_yet_loaded() -> None:
-    server = "http://llm:11434"
-    loaded = {server: {"big": 5 * GB}}
-    sizes = {server: {"big": 4 * GB, "small": 2 * GB}}
-    need = [ModelRef(server, "big"), ModelRef(server, "small"), ModelRef(server, "small")]
+    loaded = {LOCAL: {"big": 5 * GB}}
+    sizes = {LOCAL: {"big": 4 * GB, "small": 2 * GB}}
+    need = [ModelRef(LOCAL, "big"), ModelRef(LOCAL, "small"), ModelRef(LOCAL, "small")]
     res = llm_reservation(need, loaded.__getitem__, sizes.__getitem__, commit_factor=1.25)
     assert abs(res.commit_gb - 2.5) < 1e-9  # only "small", once
     assert res.ram_gb > 0
@@ -57,12 +63,11 @@ def test_llm_reservation_counts_only_models_not_yet_loaded() -> None:
 def test_llm_reservation_holds_back_growth_of_loaded_models() -> None:
     # A server commits more than the model file once its first requests allocate GPU buffers.
     # Until the measured server commit reaches the expected footprint, the gap stays reserved.
-    server = "http://llm:11434"
-    loaded = {server: {"big": 5 * GB}}
-    sizes = {server: {"big": 4 * GB}}
-    need = [ModelRef(server, "big")]
+    loaded = {LOCAL: {"big": 5 * GB}}
+    sizes = {LOCAL: {"big": 4 * GB}}
+    need = [ModelRef(LOCAL, "big")]
 
-    def reserve(measured_gb: float) -> Reservation:
+    def reserve(measured_gb: float | None) -> Reservation:
         return llm_reservation(
             need,
             loaded.__getitem__,
@@ -73,12 +78,49 @@ def test_llm_reservation_holds_back_growth_of_loaded_models() -> None:
 
     assert abs(reserve(5.0).commit_gb - 2.4) < 1e-9
     assert reserve(9.0) == Reservation()
-    # Without a measurement the loaded model is taken as settled (previous behaviour).
+    # Unmeasurable (no commit limit on this OS) or not measured: the loaded model is settled.
+    assert reserve(None) == Reservation()
     assert llm_reservation(need, loaded.__getitem__, sizes.__getitem__) == Reservation()
 
 
-def test_server_commit_is_a_non_negative_measurement() -> None:
-    assert server_commit_gb() >= 0.0
+def test_idle_loaded_models_are_expected_so_their_commit_cannot_hide_growth() -> None:
+    # "old" is loaded and settled at 1.85 x 2 GB; "big" just loaded and has committed 1 GB.
+    loaded = {LOCAL: {"big": 5 * GB, "old": 2 * GB}}
+    sizes = {LOCAL: {"big": 4 * GB, "old": 2 * GB}}
+    res = llm_reservation(
+        [ModelRef(LOCAL, "big")],
+        loaded.__getitem__,
+        sizes.__getitem__,
+        commit_factor=1.85,
+        server_commit=lambda: 3.7 + 1.0,
+    )
+    assert abs(res.commit_gb - (7.4 - 1.0)) < 1e-9
+
+
+def test_models_on_other_machines_take_no_local_memory() -> None:
+    remote = "http://gpu-box:11434"
+    loaded = {remote: {"big": 5 * GB}}
+    sizes = {remote: {"big": 4 * GB, "small": 2 * GB}}
+    need = [ModelRef(remote, "big"), ModelRef(remote, "small")]
+    res = llm_reservation(need, loaded.__getitem__, sizes.__getitem__, server_commit=lambda: 0.0)
+    assert res == Reservation()
+    assert is_local("http://localhost:11434") and is_local(LOCAL) and not is_local(remote)
+
+
+def test_server_processes_are_llama_servers_and_ollama_runners() -> None:
+    assert _is_server_process("llama-server.exe", [])
+    assert _is_server_process("ollama_llama_server", [])
+    assert _is_server_process("ollama.exe", ["ollama.exe", "runner", "--ollama-engine"])
+    assert not _is_server_process("ollama.exe", ["ollama.exe", "serve"])
+    assert not _is_server_process("python.exe", ["python", "runner"])
+
+
+def test_server_commit_is_measured_only_where_commit_is_limited() -> None:
+    measured = server_commit_gb()
+    if sys.platform == "win32":
+        assert measured is not None and measured >= 0.0
+    else:
+        assert measured is None
 
 
 def test_idle_models_are_loaded_models_nobody_needs() -> None:

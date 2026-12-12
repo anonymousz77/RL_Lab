@@ -21,6 +21,7 @@ import ctypes
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 import psutil
 
@@ -119,24 +120,37 @@ class ModelRef:
     model: str
 
 
-# Process names of local inference servers whose commit counts against loaded models.
-SERVER_PROCESSES = ("llama-server", "ollama_llama_server")
+def _is_server_process(name: str, cmdline: list[str]) -> bool:
+    """llama.cpp servers (Ollama's runner for most models) or Ollama's own engine runner."""
+    name = name.lower()
+    if name.startswith(("llama-server", "ollama_llama_server")):
+        return True
+    return name.startswith("ollama") and "runner" in cmdline
 
 
-def server_commit_gb() -> float:
-    """Private commit of the local inference server processes, in GB (0 where not measurable)."""
+def server_commit_gb() -> float | None:
+    """Private commit of local inference server processes in GB, or None where unmeasured.
+
+    Only Windows enforces a commit limit (and reports private bytes); elsewhere the commit
+    floor is not checked, so there is nothing to measure.
+    """
+    if sys.platform != "win32":
+        return None
     total = 0
-    for proc in psutil.process_iter(["name"]):
-        name = (proc.info.get("name") or "").lower()
-        if not name.startswith(SERVER_PROCESSES):
-            continue
+    for proc in psutil.process_iter(["name", "cmdline"]):
         try:
-            mem = proc.memory_info()
+            if not _is_server_process(proc.info.get("name") or "", proc.info.get("cmdline") or []):
+                continue
+            total += int(getattr(proc.memory_info(), "private", 0))
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
-        # Windows reports private (committed) bytes; elsewhere commit is not a hard limit.
-        total += int(getattr(mem, "private", 0))
     return total / GB
+
+
+def is_local(base_url: str) -> bool:
+    """Whether a server runs on this machine, so its models take this machine's memory."""
+    host = urlsplit(base_url).hostname or ""
+    return host in {"localhost", "127.0.0.1", "::1", "0.0.0.0"} or host.endswith(".localhost")
 
 
 def llm_reservation(
@@ -145,7 +159,8 @@ def llm_reservation(
     sizes: Callable[[str], Mapping[str, int]],
     commit_factor: float = 1.85,
     ram_factor: float = 0.2,
-    server_commit: Callable[[], float] | None = None,
+    server_commit: Callable[[], float | None] | None = None,
+    servers: Iterable[str] = (),
 ) -> Reservation:
     """Memory to keep free for the models that pending or running runs need.
 
@@ -156,26 +171,31 @@ def llm_reservation(
     qwen2.5:7b-instruct Q4_K_M (4.68 GB file) under Ollama 0.32 with full offload: the
     server's private commit settles at 8.5 GB, a factor of 1.82.
 
-    Models not loaded yet reserve their whole estimate. If ``server_commit`` is given, loaded
-    models reserve the part of their estimate the servers have not committed yet, so a server
-    that is still allocating cannot push the machine past the floor.
+    Only servers on this machine count. Needed models that are not loaded yet reserve their
+    whole estimate. If ``server_commit`` returns a measurement, the part of the loaded models'
+    expected footprint that the server processes have not committed yet is reserved as well,
+    so a server that is still allocating cannot push the machine past the floor. Every
+    model loaded on the local servers (the needed ones' servers plus ``servers``) is
+    expected, needed or not, because the measurement covers all server processes.
     """
     total = Reservation()
-    expected_loaded_gb = 0.0
-    by_server: dict[str, set[str]] = {}
+    by_server: dict[str, set[str]] = {url: set() for url in servers}
     for ref in needed:
         by_server.setdefault(ref.base_url, set()).add(ref.model)
+    expected_loaded_gb = 0.0
     for base_url, models in by_server.items():
+        if not is_local(base_url):
+            continue
         resident = loaded(base_url)
         installed = sizes(base_url)
-        for model in models:
+        for model in resident:
+            expected_loaded_gb += installed.get(model, 0) / GB * commit_factor
+        for model in models - set(resident):
             size_gb = installed.get(model, 0) / GB
-            if model in resident:
-                expected_loaded_gb += size_gb * commit_factor
-                continue
             total = total + Reservation(size_gb * ram_factor, size_gb * commit_factor)
-    if server_commit is not None and expected_loaded_gb > 0:
-        total = total + Reservation(0.0, max(0.0, expected_loaded_gb - server_commit()))
+    measured = server_commit() if server_commit is not None else None
+    if measured is not None and expected_loaded_gb > 0:
+        total = total + Reservation(0.0, max(0.0, expected_loaded_gb - measured))
     return total
 
 

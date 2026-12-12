@@ -176,7 +176,11 @@ class _LLMServers:
         if not self.enabled:
             return Reservation()
         return llm_reservation(
-            self.needed(unfinished), loaded_models, installed_models, server_commit=server_commit_gb
+            self.needed(unfinished),
+            loaded_models,
+            installed_models,
+            server_commit=server_commit_gb,
+            servers=self.servers(),
         )
 
     def release_idle(self, unfinished: list[RunSpec]) -> None:
