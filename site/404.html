@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Not found · RL_Lab</title>
+    <meta name="description" content="This page does not exist on the RL_Lab research site." />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0f14" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/barlow-condensed-600-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles/site.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="RL_Lab, home"><span class="wordmark-bullet" aria-hidden="true"></span>RL_Lab</a>
+      <nav class="exits" aria-label="Paper and code">
+        <a href="/rl-lab-report.pdf">Paper (PDF)</a>
+        <a href="{{site:repo}}">GitHub</a>
+      </nav>
+    </header>
+    <main class="lost" id="main">
+      <h1>This stop is not served.</h1>
+      <p class="answer">No page lives at this address. It may have moved when the site was rebuilt, or the link was mistyped.</p>
+      <dl class="lost-board">
+        <dt>Status</dt>
+        <dd>404 · not found</dd>
+        <dt>Requested</dt>
+        <dd><code data-path>this address</code></dd>
+      </dl>
+      <ul class="lost-links" aria-label="Where to go instead">
+        <li><a href="/"><span class="bullet" data-line="teacher_llm" aria-hidden="true"></span><span>The article and its results</span></a></li>
+        <li><a href="/#demo"><span class="bullet" data-line="teacher_llm_reflexion" aria-hidden="true"></span><span>The three students, side by side</span></a></li>
+        <li><a href="/rl-lab-report.pdf"><span class="bullet" data-line="teacher_oracle" aria-hidden="true"></span><span>The paper (PDF)</span></a></li>
+        <li><a href="{{site:repo}}"><span class="bullet" data-line="ppo" aria-hidden="true"></span><span>The code and raw results on GitHub</span></a></li>
+      </ul>
+    </main>
+    <script type="module" src="/src/notfound.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RL_Lab · Can a language model teach PPO to open the door?</title>
+    <meta
+      name="description"
+      content="PPO on five sparse-reward MiniGrid DoorKey tasks, taught by a local LLM planner (LLM4Teach-style distillation) with and without Reflexion, against PPO, count and RND bonuses and an oracle teacher. {{meta:main_runs}} runs, IQM with 95% bootstrap intervals."
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0f14" />
+    <link rel="canonical" href="{{site:url}}/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="RL_Lab" />
+    <meta property="og:title" content="Can a language model teach PPO to open the door?" />
+    <meta
+      property="og:description"
+      content="An LLM teacher and Reflexion as plug-in modules for PPO on MiniGrid DoorKey: learning curves, ablations and the trained policies running in your browser."
+    />
+    <meta property="og:url" content="{{site:url}}/" />
+    <meta property="og:image" content="{{site:url}}/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="RL_Lab: final teacher-off success of six methods on MiniGrid DoorKey, drawn as a timetable of coloured method lines."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Can a language model teach PPO to open the door?" />
+    <meta
+      name="twitter:description"
+      content="LLM teacher + Reflexion vs PPO on MiniGrid DoorKey, with the trained policies running in your browser."
+    />
+    <meta name="twitter:image" content="{{site:url}}/og.png" />
+    <link rel="preload" href="/fonts/barlow-condensed-600-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles/site.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the article</a>
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="RL_Lab, home"><span class="wordmark-bullet" aria-hidden="true"></span>RL_Lab</a>
+      <nav class="sections" aria-label="Sections">
+        <a href="#demo">Demo</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#ablations">Ablations</a>
+        <a href="#limits">Limits</a>
+        <a href="#reproduce">Reproduce</a>
+      </nav>
+      <nav class="exits" aria-label="Paper and code">
+        <a href="/rl-lab-report.pdf">Paper (PDF)</a>
+        <a href="{{site:repo}}">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="masthead" aria-labelledby="title">
+        <div class="masthead-text">
+          <h1 id="title">Can a language model teach PPO to open the door?</h1>
+          <p class="answer">
+            We trained PPO on five sparse-reward MiniGrid DoorKey tasks with a local language model as its teacher,
+            with and without Reflexion lessons from failed episodes, and compared it with plain PPO, two exploration
+            bonuses and a scripted oracle teacher. Pooled over the tasks, the LLM-taught student ends at
+            <strong>{{final:teacher_llm:all}}</strong> success with the teacher switched off, the Reflexion variant at
+            <strong>{{final:teacher_llm_reflexion:all}}</strong>, and plain PPO at <strong>{{final:ppo:all}}</strong>.
+          </p>
+          <p class="provenance">
+            {{meta:main_runs}} training runs, {{meta:seeds}} seeds per method and task, interquartile mean with 95%
+            stratified bootstrap intervals. Code at commit <code>{{meta:sha}}</code>.
+          </p>
+        </div>
+        <div class="masthead-table">
+          <!--@arrivals-->
+          <p class="table-link"><a href="#results">Per-task results</a></p>
+        </div>
+      </section>
+
+      <section id="demo" class="section" aria-labelledby="demo-h">
+        <h2 id="demo-h">Three students, one layout</h2>
+        <div class="prose">
+          <p>
+            Each panel replays an evaluation episode of a trained student on the same room, with the teacher switched
+            off. The arrow is the agent and the line behind it is the route it drove; hatched cells are cells it has
+            not seen yet, because it only ever sees the 3×3 square in front of it. The runs shown are each method's
+            median seed on the task.
+          </p>
+          <p>
+            Under the two LLM-taught students, a strip shows what their teacher planned, during training, for the
+            situation the student is in now, and which step of that plan the student is on. The teacher is gone at
+            test time, so the strip is a reading aid: it shows whether the student learned to follow the route.
+          </p>
+        </div>
+        <!--@demo-->
+      </section>
+
+      <section id="method" class="section" aria-labelledby="method-h">
+        <h2 id="method-h">How the teacher teaches</h2>
+        <div class="prose">
+          <p>
+            DoorKey pays only for opening a locked door, and only the key of the door's colour opens it. An agent that
+            explores at random has to find the key, pick it up, find the door and toggle it while facing it, within
+            150 steps, before it sees any reward. In larger rooms that almost never happens, and PPO has nothing to
+            learn from.
+          </p>
+          <p>
+            <a href="https://arxiv.org/abs/2311.13373">LLM4Teach</a> proposes letting a language model supply the
+            missing structure. The model never acts: it reads a one-line description of what the agent has seen and
+            answers with a short plan in terms of skills, such as <code>go to &lt;key&gt;, pick up &lt;key&gt;, go to
+            &lt;door&gt;, open &lt;door&gt;</code>. Scripted skills turn the plan into a teacher policy, and the
+            student is trained with PPO plus a pull towards that teacher which fades to zero, so the finished student
+            acts alone. We rebuilt that pipeline, added Reflexion as a second plug-in, and ran both against baselines
+            under one protocol.
+          </p>
+        </div>
+        <!--@method-map-->
+        <div class="prose">
+          <h3 id="phase-distillation">Distillation, and when it stops</h3>
+          <p>
+            The student's loss is the clipped PPO objective plus <span class="math">λ(<var>t</var>) · KL(π<sub>T</sub>
+            ‖ π<sub>θ</sub>)</span>, the divergence from the teacher's action distribution π<sub>T</sub> to the
+            student's π<sub>θ</sub>. In the main runs λ starts at 1 and falls linearly to 0 at half of the training
+            budget; the hatched band on every learning curve marks that window.
+          </p>
+          <p id="phase-teacher-off">
+            From the half-way point on, the teacher is not consulted at all: no planning, no reflections, no extra
+            loss. Every point on every curve, and every number in the tables, is measured with the teacher off, so a
+            method only scores what its student can do alone.
+          </p>
+          <h3>The teacher's policy</h3>
+          <p>
+            For each situation the planner samples four plans at temperature 0.7. The teacher's distribution is the
+            average of the plans' next actions, weighted by how many samples chose each plan; where a skill has
+            several equally short paths, all of their first actions share the weight. A floor of ε = 0.01 keeps every
+            action possible. A grammar rejects plans that name objects that are not there or verbs the skills do not
+            have; the planner re-asks up to twice, and a sample that is still invalid becomes the one-step plan
+            <code>explore</code>, which walks towards the nearest unseen cell.
+          </p>
+          <h3>Reflexion as a plug-in</h3>
+          <p>
+            While the teacher is active, every fifth update takes the most recent failed episode, writes it out as the
+            situations it passed through and what went wrong, and asks the same model for one short lesson. The four
+            most recent distinct lessons are added to the planner's prompt, so later plans can take earlier failures
+            into account. The demo shows these lessons as numbered notices under the Reflexion student's route.
+          </p>
+          <h3>The model and the gateway</h3>
+          <p>
+            The planner and reflector use Qwen2.5 7B Instruct (4-bit, served by Ollama) on the same laptop GPU that
+            trains the students. A gateway in front of the model validates every answer, retries with backoff,
+            counts tokens and latency, and caches answers in SQLite keyed by prompt and sampling settings. The
+            sampling seed is fixed, so all seeds of a method share one set of plans: seeds vary the student and the
+            rooms, not the teacher's answers. The same gateway speaks the OpenAI-compatible and Anthropic APIs; only
+            the local model was used for the results here.
+          </p>
+          <h3>Baselines</h3>
+          <p>
+            Plain PPO has no help. PPO + count adds a bonus β/√N for visiting a rarely seen combination of position,
+            heading, carried key and door state. PPO + RND adds a random-network-distillation novelty bonus. The
+            oracle teacher uses the same distillation with a scripted planner that always outputs the right plan;
+            it bounds what a perfect language model could add through this pipeline.
+          </p>
+        </div>
+      </section>
+
+      <section id="results" class="section" aria-labelledby="results-h">
+        <h2 id="results-h">Results</h2>
+        <div class="prose">
+          <p>
+            Curves show the success rate of 32 teacher-off evaluation episodes every 20,480 steps, as the
+            interquartile mean over seeds with a 95% bootstrap band. Choose a task above the chart and the methods to
+            draw in colour; the others stay as grey context lines.
+          </p>
+        </div>
+        <!--@curves-->
+        <h3 class="table-title">Final success</h3>
+        <!--@final-table-->
+        <h3 class="table-title">Steps to reach 50% and 80% success</h3>
+        <div class="threshold" data-threshold>
+          <div class="threshold-panel" data-threshold-panel="0.5"><!--@efficiency-50--></div>
+          <div class="threshold-panel" data-threshold-panel="0.8"><!--@efficiency-80--></div>
+        </div>
+        <h3 class="table-title">What the teacher cost</h3>
+        <!--@cost-table-->
+        <h3 class="table-title">Wall-clock time</h3>
+        <!--@wall-clock-->
+      </section>
+
+      <section id="ablations" class="section" aria-labelledby="ablations-h">
+        <h2 id="ablations-h">Ablations</h2>
+        <div class="prose">
+          <p>
+            Ablations run on ColoredDoorKey, the task where the planner has to reason about which of two keys opens
+            the door. Each changes one setting of the main configuration, with five seeds; the rules mark the
+            unablated runs of the same method.
+          </p>
+        </div>
+        <!--@ablations-->
+      </section>
+
+      <section id="limits" class="section" aria-labelledby="limits-h">
+        <h2 id="limits-h">Limits of this study</h2>
+        <div class="prose">
+          <ul class="limits">
+            <li>
+              <strong>Five seeds per cell.</strong> The interquartile mean of five runs is close to the mean of the
+              middle three, and the intervals are wide; differences inside overlapping intervals are not findings.
+            </li>
+            <li>
+              <strong>One draw of the teacher.</strong> The planner's sampling seed is fixed and its answers are
+              cached, so every seed of an LLM method was taught by the same plans. The spread over seeds does not
+              include the variability of the language model.
+            </li>
+            <li>
+              <strong>Perfect perception, scripted skills.</strong> The teacher reads objects straight from the
+              observation and executes plans with shortest-path skills. The language model only orders skills; it
+              does not perceive or act.
+            </li>
+            <li>
+              <strong>Small, local models.</strong> Qwen2.5 at 1.5B, 3B and 7B, 4-bit quantised. Larger hosted
+              models may plan better; the gateway supports them but they were not run.
+            </li>
+            <li>
+              <strong>Small worlds.</strong> DoorKey rooms are at most 14 cells a side and the right plan is nearly
+              always the same four steps, which the oracle teacher encodes exactly.
+            </li>
+            <li>
+              <strong>Timings are indicative.</strong> Runs shared one laptop GPU with one to four other runs; the
+              wall-clock columns are not controlled measurements.
+            </li>
+            <li>
+              <strong>A learning-rate correction.</strong> A first baseline sweep used PPO's learning rate of
+              2.5×10<sup>−4</sup>, which was too slow for distillation on these tasks; every reported run uses 10<sup>−3</sup>
+              (the repository's ADR-0011 explains the change and keeps the first sweep as a sensitivity result).
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="reproduce" class="section" aria-labelledby="reproduce-h">
+        <h2 id="reproduce-h">Reproduce</h2>
+        <div class="prose">
+          <p>
+            Everything on this page is rebuilt from the run directories by two commands. A full main sweep takes
+            about a day on one laptop GPU; every run checkpoints and resumes.
+          </p>
+        </div>
+        <pre class="code" tabindex="0"><code>git clone {{site:repo}} &amp;&amp; cd RL_Lab
+uv sync --locked                         # Python 3.11, PyTorch, MiniGrid
+ollama pull qwen2.5:7b-instruct          # the teacher's model, served locally
+
+uv run rl-lab train --config configs/methods/teacher_llm.yaml --env colored --seed 1
+uv run rl-lab sweep configs/sweeps/main.yaml        # 6 methods x 5 tasks x 5 seeds
+uv run rl-lab sweep configs/sweeps/ablations.yaml   # 10 ablations x 5 seeds
+uv run rl-lab report --collect                      # tables, figures, site data
+uv run rl-lab export all                            # ONNX policies + recorded episodes</code></pre>
+        <div class="reproduce-links">
+          <a class="exit-link" href="/rl-lab-report.pdf">Read the paper (PDF)</a>
+          <a class="exit-link" href="{{site:repo}}">Browse the code and raw results</a>
+        </div>
+        <div class="prose credits">
+          <h3>Credits</h3>
+          <p>
+            The DoorKey variants, the situation-text format and the distillation recipe follow
+            <a href="https://github.com/ZJLAB-AMMI/LLM4Teach">LLM4Teach</a> (Zhou et al., 2023, Apache-2.0), whose
+            original code this repository started from. Environments build on
+            <a href="https://github.com/Farama-Foundation/Minigrid">MiniGrid</a>. Reflexion follows
+            <a href="https://arxiv.org/abs/2303.11366">Shinn et al., 2023</a>; the interquartile mean and stratified
+            bootstrap follow <a href="https://arxiv.org/abs/2108.13264">Agarwal et al., 2021</a>. The browser demo runs
+            on <a href="https://onnxruntime.ai/">ONNX Runtime Web</a>. Type is set in Barlow Condensed, Source Serif 4
+            and Overpass Mono, all under the SIL Open Font License.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="wordmark small"><span class="wordmark-bullet" aria-hidden="true"></span>RL_Lab</span>
+      <span>Apache-2.0 · commit <code>{{meta:sha}}</code></span>
+      <a href="#title">Back to top</a>
+    </footer>
+  </body>
+</html>
