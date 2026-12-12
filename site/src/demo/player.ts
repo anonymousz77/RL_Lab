@@ -2,9 +2,10 @@
 // The position (task, layout, policy, step) lives in the URL, so a shared link reopens it.
 import { METHOD_BY_ID, DEMO_METHODS } from "../methods.ts";
 import { gridSvg, stateText } from "./grid.ts";
+import { TrainingLog } from "./log.ts";
 import { Replay } from "./replay.ts";
-import { routeAt } from "./route.ts";
-import type { DemoManifest, EnvDemo, Rollout } from "./types.ts";
+import { memoryAt, routeAt } from "./route.ts";
+import type { DemoManifest, EnvDemo, PlanEvent, Rollout } from "./types.ts";
 
 export type Mode = "greedy" | "sampled";
 const ROUTE_METHODS = ["teacher_llm", "teacher_llm_reflexion"];
@@ -41,6 +42,7 @@ export class DemoPlayer {
   private replays = new Map<string, Replay>();
   private live: LiveActions | null = null;
   private urlTimer: number | null = null;
+  private readonly log: TrainingLog | null;
   /** Called after the task, layout or policy changes (live mode recomputes its episodes). */
   onSelection: ((sel: Selection) => void) | null = null;
 
@@ -55,8 +57,11 @@ export class DemoPlayer {
     const layout = Math.min(layouts - 1, Math.max(0, Number(q.get("layout") ?? "1") - 1 || 0));
     const mode: Mode = q.get("policy") === "sampled" ? "sampled" : "greedy";
     this.sel = { task, layout, mode };
+    const logEl = root.querySelector<HTMLElement>("[data-log]");
+    this.log = logEl ? new TrainingLog(logEl) : null;
     this.build();
     this.load();
+    this.logTask();
     this.t = Math.max(0, Math.min(this.maxLen, Number(q.get("step") ?? "0") || 0));
     this.bind();
     this.render();
@@ -130,6 +135,7 @@ export class DemoPlayer {
     this.live = null;
     this.build();
     this.load();
+    if (taskChanged) this.logTask();
     this.t = 0;
     this.render();
     this.onSelection?.(this.sel);
@@ -239,6 +245,7 @@ export class DemoPlayer {
 
   private renderRoutes(): void {
     const colored = this.sel.task === "colored";
+    const inUse = new Map<string, PlanEvent | null>();
     for (const m of ROUTE_METHODS) {
       const strip = this.q<HTMLElement>(`[data-route-for="${m}"]`);
       if (!strip) continue;
@@ -256,6 +263,7 @@ export class DemoPlayer {
         continue;
       }
       const view = routeAt(r.state, colored, trace);
+      inUse.set(m, view.event);
       desc.textContent = view.desc;
       const items: HTMLLIElement[] = [];
       if (!view.plan) {
@@ -283,12 +291,21 @@ export class DemoPlayer {
           : `${Math.round(view.p * 100)}% of the teacher's samples chose this plan · ${view.options} distinct plan${view.options === 1 ? "" : "s"}${view.memoryVersion ? ` · memory version ${view.memoryVersion}` : ""}`;
       const lessons = strip.querySelector<HTMLElement>("[data-lessons]");
       if (lessons) {
+        // The lessons that were in the prompt when this plan was made; with no plan for the
+        // situation, the last memory recorded in training.
         const last = trace?.reflections[trace.reflections.length - 1];
-        const memory = last?.memory ?? [];
+        const memory = view.event ? memoryAt(trace, view.memoryVersion) : (last?.memory ?? []);
+        const note = strip.querySelector<HTMLElement>("[data-lessons-note]");
+        if (note)
+          note.textContent = !view.event
+            ? "No plan for this situation: the last memory recorded in training."
+            : view.memoryVersion
+              ? `Memory version ${view.memoryVersion}, the one in the prompt when this plan was made.`
+              : "This plan was made before the first lesson was stored.";
         if (memory.length === 0) {
           const li = document.createElement("li");
           li.className = "empty";
-          li.textContent = "No lessons were recorded for this run.";
+          li.textContent = view.event ? "No lessons in memory yet." : "No lessons were recorded for this run.";
           lessons.replaceChildren(li);
         } else
           lessons.replaceChildren(
@@ -302,6 +319,24 @@ export class DemoPlayer {
           );
       }
     }
+    this.log?.sync(inUse);
+  }
+
+  /** Point the training log at the current task's traces, drawn over the teacher's half of its budget. */
+  private logTask(): void {
+    if (!this.log) return;
+    const option = this.q<HTMLOptionElement>(`[data-task-select] option[value="${CSS.escape(this.sel.task)}"]`);
+    const traces = this.entry?.traces;
+    let budget = Number(option?.dataset["budget"]);
+    if (!Number.isFinite(budget) || budget <= 0) {
+      // Without the summary's budget, span the recorded events: they all fall in the first half.
+      const steps = Object.values(traces ?? {}).flatMap((t) => [
+        ...Object.values(t.plans).flatMap((evs) => evs.map((e) => e.step)),
+        ...t.reflections.map((r) => r.step),
+      ]);
+      budget = 2 * Math.ceil(Math.max(1, ...steps) / 250_000) * 250_000;
+    }
+    this.log.setTask(traces, budget, ROUTE_METHODS);
   }
 
   private writeUrl(): void {

@@ -31,7 +31,8 @@ export interface Reflection {
   update: number;
   step: number;
   summary: string;
-  lesson: string;
+  /** Null when the reflector's reply failed validation (outcome "rejected"). */
+  lesson: string | null;
   outcome: string;
   memory: string[];
   memory_version: number;
@@ -87,6 +88,42 @@ export function assertManifest(data: unknown): asserts data is DemoManifest {
       for (const [m, eps] of Object.entries(lay.episodes))
         for (const mode of ["greedy", "sampled"] as const)
           if (!isIntList(eps[mode]?.actions)) fail(`${where}.episodes.${m}.${mode}`);
+    });
+    if (env.traces !== undefined) assertTraces(env.traces, `${task}.traces`, fail);
+  }
+}
+
+const isStr = (v: unknown): v is string => typeof v === "string";
+const isStrList = (v: unknown): boolean => Array.isArray(v) && v.every(isStr);
+
+function assertTraces(traces: unknown, at: string, fail: (where: string) => never): void {
+  if (typeof traces !== "object" || traces === null) fail(at);
+  for (const [m, tr] of Object.entries(traces as Record<string, Trace>)) {
+    const w = `${at}.${m}`;
+    if (typeof tr !== "object" || tr === null || typeof tr.plans !== "object" || tr.plans === null) fail(`${w}.plans`);
+    if (!Array.isArray(tr.reflections)) fail(`${w}.reflections`);
+    for (const [desc, events] of Object.entries(tr.plans)) {
+      if (!Array.isArray(events)) fail(`${w}.plans`);
+      events.forEach((ev, i) => {
+        const ok =
+          isInt(ev?.step) &&
+          isInt(ev.memory_version) &&
+          isStr(ev.source) &&
+          Array.isArray(ev.plans) &&
+          ev.plans.every((o) => typeof o?.p === "number" && isStrList(o.plan));
+        if (!ok) fail(`${w}.plans[${JSON.stringify(desc)}][${i}]`);
+      });
+    }
+    tr.reflections.forEach((r, i) => {
+      const ok =
+        isInt(r?.update) &&
+        isInt(r.step) &&
+        isInt(r.memory_version) &&
+        isStr(r.summary) &&
+        (isStr(r.lesson) || r.lesson === null) &&
+        isStr(r.outcome) &&
+        isStrList(r.memory);
+      if (!ok) fail(`${w}.reflections[${i}]`);
     });
   }
 }

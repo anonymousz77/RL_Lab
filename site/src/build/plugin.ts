@@ -53,11 +53,16 @@ export function loadContext(root: string): SiteContext {
   };
 }
 
+/** Each task's training budget in environment steps, from the results summary. */
+function budgets(c: SiteContext): Map<string, number> {
+  return new Map(c.data.summary.envs.map((e) => [e.id, e.total_steps]));
+}
+
 const BLOCKS: Record<string, (c: SiteContext) => string> = {
   arrivals: (c) => arrivals(c.data.summary),
-  demo: (c) => demoFigure(c.manifest, c.liveMegabytes),
+  demo: (c) => demoFigure(c.manifest, c.liveMegabytes, budgets(c)),
   "method-map": () => methodMap(),
-  curves: (c) => curvesFigure(c.data.curves, new Map(c.data.summary.envs.map((e) => [e.id, e.total_steps]))),
+  curves: (c) => curvesFigure(c.data.curves, budgets(c)),
   "final-table": (c) => finalTable(c.data.summary),
   "efficiency-50": (c) => efficiencyTable(c.data.summary, 0.5),
   "efficiency-80": (c) => efficiencyTable(c.data.summary, 0.8),

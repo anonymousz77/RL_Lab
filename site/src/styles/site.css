@@ -875,6 +875,314 @@ select {
 .notices .empty::before {
   content: none;
 }
+.notices-note {
+  font-family: var(--f-frame);
+  font-size: 15px;
+  color: var(--grey);
+  margin: 0 0 6px;
+}
+
+/* Training log: planner calls and reflections by environment step, synced to the replay. */
+.log {
+  margin-top: 36px;
+  border-top: 1px solid var(--rule-2);
+  padding-top: 16px;
+}
+.log-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-height: 40px;
+}
+.log-title {
+  font-size: 19px;
+  margin: 0;
+}
+.log-head .btn {
+  margin-left: auto;
+}
+.log-intro {
+  font-size: 16px;
+  color: var(--grey);
+  max-width: var(--measure);
+  margin: 8px 0 18px;
+}
+.log-lanes {
+  display: grid;
+  gap: 4px;
+}
+.log-static {
+  font-family: var(--f-frame);
+  font-size: 15px;
+  color: var(--grey);
+  margin: 0;
+}
+.log-lane,
+.log-axis {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+@media (min-width: 768px) {
+  .log-lane,
+  .log-axis {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+  }
+}
+.log-lane-name {
+  font-family: var(--f-frame);
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--grey);
+}
+.log-track {
+  position: relative;
+  height: 44px;
+  margin: 0 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.log-track::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: 50%;
+  height: 1px;
+  background: var(--rule-2);
+}
+.log-track:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+.log-mark {
+  position: absolute;
+  top: 10px;
+  width: 2px;
+  height: 24px;
+  margin-left: -1px;
+  background: var(--c);
+  pointer-events: none;
+}
+.log-mark.is-fallback {
+  background: var(--grey);
+}
+.log-mark.is-reflection {
+  top: 15px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background: var(--c);
+}
+.log-mark.is-reflection[data-row="1"] {
+  top: 25px;
+}
+.log-mark.is-reflection[data-row="2"] {
+  top: 5px;
+}
+@media (max-width: 767px) {
+  .log-mark.is-reflection {
+    top: 17px;
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
+    border-width: 1.5px;
+  }
+  .log-mark.is-reflection[data-row="1"] {
+    top: 26px;
+  }
+  .log-mark.is-reflection[data-row="2"] {
+    top: 8px;
+  }
+}
+.log-mark.is-duplicate {
+  background: var(--ink);
+}
+.log-mark.is-current::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+}
+.log-mark.is-selected {
+  background: var(--paper);
+  z-index: 1;
+}
+.log-mark.is-plan.is-selected {
+  top: 4px;
+  height: 36px;
+  width: 3px;
+}
+.log-axis-track {
+  position: relative;
+  height: 20px;
+  margin: 0 8px;
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--grey);
+}
+.log-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.log-tick:first-child {
+  transform: none;
+}
+.log-tick.is-end {
+  transform: translateX(-100%);
+}
+@media (max-width: 767px) {
+  .log-axis-spacer {
+    display: none;
+  }
+  .log-tick:not(:first-child):not(.is-end) {
+    display: none;
+  }
+}
+.log-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 0;
+  font-family: var(--f-frame);
+  font-size: 14px;
+  color: var(--grey);
+  --c: var(--line-reflexion);
+}
+@media (min-width: 768px) {
+  .log-key {
+    padding-left: 244px;
+  }
+}
+.log-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.key-tick {
+  width: 2px;
+  height: 14px;
+  background: var(--c);
+}
+.key-tick.is-fallback {
+  background: var(--grey);
+}
+.key-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background: var(--c);
+}
+.key-dot.is-hollow {
+  background: var(--ink);
+}
+.log-detail {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--rule-2);
+  min-height: 132px;
+  max-width: 100ch;
+}
+.log-detail-head {
+  font-family: var(--f-frame);
+  font-weight: 600;
+  font-size: 17px;
+  margin: 0 0 10px;
+  padding-left: 12px;
+  border-left: 3px solid var(--c);
+}
+.log-situation {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.log-situation code {
+  font-size: 15px;
+}
+.log-plans,
+.log-lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.log-plans li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.log-share {
+  font-family: var(--f-mono);
+  font-size: 14px;
+  color: var(--grey);
+}
+.log-plan {
+  font-family: var(--f-frame);
+  font-size: 17px;
+}
+.log-sub {
+  font-family: var(--f-frame);
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--grey);
+  margin: 14px 0 4px;
+}
+.log-summary {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--paper);
+  max-height: 16em;
+  overflow: auto;
+}
+.log-lesson {
+  margin: 0;
+  font-size: 17px;
+}
+.log-lessons {
+  counter-reset: lesson;
+}
+.log-lessons li {
+  counter-increment: lesson;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.log-lessons li::before {
+  content: counter(lesson);
+  font-family: var(--f-frame);
+  font-weight: 700;
+  color: var(--c);
+}
+.log-note,
+.log-empty {
+  font-size: 15px;
+  color: var(--grey);
+  margin: 8px 0 0;
+}
+
 .live {
   display: grid;
   gap: 10px;

@@ -16,6 +16,8 @@ export interface RouteView {
   current: number;
   /** Reflexion memory version the plan was made with (0 without Reflexion). */
   memoryVersion: number | null;
+  /** The recorded planner call this view comes from (identity matters: the log highlights it). */
+  event: PlanEvent | null;
 }
 
 export function latestPlan(trace: Trace | undefined, desc: string): PlanEvent | null {
@@ -29,7 +31,7 @@ export function routeAt(env: DoorKeyEnv, colored: boolean, trace: Trace | undefi
   const desc = describe(state, colored);
   const event = latestPlan(trace, desc);
   if (!event || event.plans.length === 0)
-    return { desc, plan: null, p: null, options: 0, current: -1, memoryVersion: null };
+    return { desc, plan: null, p: null, options: 0, current: -1, memoryVersion: null, event: null };
   const top = event.plans.reduce((a, b) => (b.p > a.p ? b : a));
   const steps = top.plan.map(parseStep);
   return {
@@ -39,5 +41,17 @@ export function routeAt(env: DoorKeyEnv, colored: boolean, trace: Trace | undefi
     options: event.plans.length,
     current: currentStep(steps, state),
     memoryVersion: event.memory_version,
+    event,
   };
+}
+
+/** The lessons that were in the planner's memory at a given memory version (empty at 0). */
+export function memoryAt(trace: Trace | undefined, version: number | null): string[] {
+  if (!trace || !version) return [];
+  const hit = trace.reflections.find((r) => r.memory_version === version);
+  if (hit) return hit.memory;
+  // Duplicate lessons do not bump the version: take the last reflection at or below it.
+  let best: string[] = [];
+  for (const r of trace.reflections) if (r.memory_version <= version) best = r.memory;
+  return best;
 }
