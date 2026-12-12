@@ -29,7 +29,7 @@ requests>=2.31.0
 
 # ── Notebook ──────────────────────────────────────────────────────────────────
 jupyter>=1.0.0
-ipykernel>=6.29.0
+ipykernel>=7.4.0
 
 # ── Optional: HuggingFace transformers backend ────────────────────────────────
 # Uncomment to run Qwen models directly via transformers (no Ollama needed):
