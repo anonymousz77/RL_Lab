@@ -39,6 +39,9 @@ test("no automatically detectable accessibility violations", async ({ page }) =>
   await page.goto("/");
   await page.locator("[data-demo]").scrollIntoViewIfNeeded();
   await expect(page.locator("[data-play]")).toBeEnabled();
+  // Analyse from the top of the page: at any other scroll position the sticky header lies over
+  // whatever content is passing under it, which axe reports as an obscured target.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 });
@@ -67,6 +70,61 @@ test("demo plays, scrubs, and restores its position from the URL", async ({ page
   await expect(page.locator("[data-layouts] button").nth(2)).toHaveAttribute("aria-pressed", "true");
   // The route strip names the situation the LLM-taught student is in.
   await expect(page.locator('[data-route-for="teacher_llm"] [data-desc]')).toHaveText(/^Agent sees .*, holds .*\.$/);
+});
+
+test("training log follows the agent, can be read event by event, and lets go", async ({ page }) => {
+  await page.goto("/?task=simple&layout=1&policy=greedy&step=0");
+  const log = page.locator("[data-log]");
+  await expect(page.locator("[data-play]")).toBeEnabled();
+  const lanes = log.locator('[role="slider"]');
+  await expect(lanes).toHaveCount(3);
+  await expect(log.locator(".log-lane-name")).toHaveText([
+    /LLM teacher: planner calls/,
+    /Reflexion: planner calls/,
+    /Reflexion: reflections/,
+  ]);
+  const detail = log.locator("[data-log-detail]");
+  const follow = log.locator("[data-log-follow]");
+  await expect(follow).toBeHidden();
+  // Following: the panel reads the call whose plan the student's situation gets, which is the
+  // situation the route strip names.
+  const situation = await page.locator('[data-route-for="teacher_llm_reflexion"] [data-desc]').textContent();
+  await expect(log.locator(".log-mark.is-current").first()).toBeVisible();
+  await expect(detail).toContainText("the plan the student's current situation gets");
+  await expect(detail.locator(".log-situation code")).toHaveText(situation ?? "");
+  // Reading: the arrow keys step through one lane's events and pin the panel.
+  const reflections = lanes.nth(2);
+  await reflections.focus();
+  await page.keyboard.press("Home");
+  await expect(reflections).toHaveAttribute("aria-valuenow", "1");
+  await expect(detail).toContainText(/^Reflection 1 · update \d+/);
+  await expect(detail.locator(".log-lesson")).not.toBeEmpty();
+  await page.keyboard.press("ArrowRight");
+  await expect(reflections).toHaveAttribute("aria-valuenow", "2");
+  await expect(detail).toContainText(/^Reflection 2 /);
+  await expect(follow).toBeVisible();
+  // Moving the replay does not take the panel back while it is pinned.
+  await page.locator("[data-fwd]").click();
+  await expect(detail).toContainText(/^Reflection 2 /);
+  await follow.click();
+  await expect(follow).toBeHidden();
+  await expect(detail).toContainText("the plan the student's current situation gets");
+});
+
+test("the notice board lists the lessons that were in the prompt for the plan in use", async ({ page }) => {
+  await page.goto("/?task=simple&layout=1&policy=greedy&step=0");
+  await expect(page.locator("[data-play]")).toBeEnabled();
+  const strip = page.locator('[data-route-for="teacher_llm_reflexion"]');
+  const note = strip.locator("[data-lessons-note]");
+  await expect(note).toHaveText(/Memory version \d+|before the first lesson|No plan for this situation/);
+  const text = (await note.textContent()) ?? "";
+  const version = /Memory version (\d+)/.exec(text)?.[1];
+  if (version) {
+    // The log's panel for the same call lists the same lessons.
+    await expect(page.locator("[data-log-detail]")).toContainText(`memory version ${version}`);
+    const board = await strip.locator("[data-lessons] li").allTextContents();
+    await expect(page.locator("[data-log-detail] .log-lessons li")).toHaveText(board);
+  }
 });
 
 test("responses carry the production security headers", async ({ request }) => {
