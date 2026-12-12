@@ -20,7 +20,7 @@ import torch
 from rl_lab.agent.gae import compute_gae
 from rl_lab.agent.model import ActorCritic
 from rl_lab.agent.ppo import Batch, PPOHyper, ppo_update
-from rl_lab.config import ExperimentConfig, config_hash, dump_config
+from rl_lab.config import ExperimentConfig, config_hash, dump_config, stored_config_hash
 from rl_lab.envs.registry import variant
 from rl_lab.envs.vector import DoorKeyVecEnv, Outcome
 from rl_lab.explore.count import CountBonus
@@ -65,11 +65,17 @@ class EventLog:
     def truncate(self, offset: int) -> None:
         self._fh.close()
         with open(self.path, "r+b") as f:
-            f.truncate(offset)
+            # Never extend the file: a shorter log than the checkpoint expects is left as is
+            # rather than padded with NUL bytes.
+            f.truncate(min(offset, self.path.stat().st_size))
         self._fh = open(self.path, "a", encoding="utf-8")  # noqa: SIM115
 
     def close(self) -> None:
         self._fh.close()
+
+
+class ConfigMismatchError(RuntimeError):
+    """A run directory's checkpoint was produced by a different configuration."""
 
 
 class Trainer:
@@ -198,6 +204,17 @@ class Trainer:
         self.rows = list(state["rows"])
         self.recent_success = deque(state["recent_success"], maxlen=100)
         self.events.truncate(int(state["events_offset"]))
+
+    def _clear_outputs(self) -> None:
+        """Remove a previous attempt's checkpoint and results before starting from scratch."""
+        for name in (
+            "checkpoints/latest.pt",
+            "metrics.parquet",
+            "eval_final.json",
+            "llm_accounting.json",
+            "policy.pt",
+        ):
+            (self.run_dir / name).unlink(missing_ok=True)
 
     @property
     def ckpt_path(self) -> Path:
@@ -333,9 +350,17 @@ class Trainer:
         cfg = self.cfg
         self.manifest = Manifest.load(self.run_dir)
         if resume and self.ckpt_path.exists():
+            previous = stored_config_hash(self.run_dir)
+            if previous is not None and previous != config_hash(cfg):
+                raise ConfigMismatchError(
+                    f"{self.run_dir} holds a checkpoint for a different config "
+                    f"({previous} != {config_hash(cfg)}); start over without resuming "
+                    "or use another run directory"
+                )
             self._restore(load_checkpoint(self.ckpt_path))
             self.log(f"[{self.run_id}] resumed at update {self.update} ({self.env_steps:,} steps)")
         else:
+            self._clear_outputs()
             self.events.truncate(0)
         (self.run_dir / "config.yaml").write_text(dump_config(cfg), encoding="utf-8")
         fields = {

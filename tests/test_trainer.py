@@ -76,3 +76,31 @@ def test_resume_is_bit_exact(tmp_path: Path) -> None:
     assert json.loads((full_dir / "eval_final.json").read_text()) == json.loads(
         (part_dir / "eval_final.json").read_text()
     )
+
+
+def test_resume_refuses_a_checkpoint_from_another_config(tmp_path: Path) -> None:
+    from rl_lab.train.trainer import ConfigMismatchError
+
+    run_dir = tmp_path / "run"
+    Trainer(tiny("ppo"), run_dir, "test/ppo", log=lambda _: None).train()
+    other = tiny("ppo", **{"ppo.lr": 3e-4})
+    with pytest.raises(ConfigMismatchError):
+        Trainer(other, run_dir, "test/ppo", log=lambda _: None).train(resume=True)
+
+
+def test_fresh_start_removes_previous_outputs(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run"
+    Trainer(tiny("ppo"), run_dir, "test/ppo", log=lambda _: None).train()
+    events = run_dir / "events.jsonl"
+
+    def stop(line: str) -> None:
+        if "upd 1/" in line:
+            raise _Interrupt
+
+    with pytest.raises(_Interrupt):
+        Trainer(tiny("ppo"), run_dir, "test/ppo", log=stop).train(resume=False)
+    # The interrupted fresh run stopped before its first checkpoint: nothing of the
+    # previous run may be left for a later resume to pick up.
+    assert not (run_dir / "checkpoints" / "latest.pt").exists()
+    assert not (run_dir / "policy.pt").exists()
+    assert b"\x00" not in events.read_bytes()

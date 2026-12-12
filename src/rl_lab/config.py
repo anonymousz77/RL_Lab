@@ -239,5 +239,18 @@ def load_config(
     return ExperimentConfig.model_validate(data)
 
 
+def stored_config_hash(run_dir: str | Path) -> str | None:
+    """Hash of a run directory's ``config.yaml`` under the *current* schema (None if absent).
+
+    New config fields get their defaults when an older run's file is loaded, so adding a
+    field never changes the hash of an existing run; changing a value does.
+    """
+    path = Path(run_dir) / "config.yaml"
+    if not path.exists():
+        return None
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return config_hash(ExperimentConfig.model_validate(data))
+
+
 def dump_config(cfg: ExperimentConfig) -> str:
     return yaml.safe_dump(cfg.model_dump(mode="json"), sort_keys=False)
