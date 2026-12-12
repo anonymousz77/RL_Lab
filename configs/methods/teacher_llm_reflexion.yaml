@@ -1,0 +1,10 @@
+# LLM teacher + Reflexion: lessons from failed episodes are injected into the planner prompt.
+extends: teacher_llm.yaml
+reflexion:
+  enabled: true
+  capacity: 4
+  similarity: 0.6
+  reflect_every: 5
+  max_reflections: 60
+  max_lesson_words: 30
+  temperature: 0.3

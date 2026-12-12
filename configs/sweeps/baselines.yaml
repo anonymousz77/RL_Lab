@@ -1,0 +1,17 @@
+# Non-LLM methods on all five DoorKey variants, 5 seeds each.
+name: baselines
+env_set:
+  12-14: {run.total_steps: 2000000}
+groups:
+  - method: ppo
+    config: ../methods/ppo.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]
+  - method: ppo_count
+    config: ../methods/ppo_count.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]
+  - method: ppo_rnd
+    config: ../methods/ppo_rnd.yaml
+    envs: [simple, lava, colored, 8x8, 12-14]
+    seeds: [1, 2, 3, 4, 5]

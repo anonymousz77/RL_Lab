@@ -1,0 +1,9 @@
+# PPO + hand-written oracle planner (upper bound for the teacher pipeline; no LLM calls).
+extends: ../base.yaml
+teacher:
+  kind: oracle
+  eps: 0.01
+  distill:
+    schedule: linear
+    coef0: 1.0
+    anneal_frac: 0.5

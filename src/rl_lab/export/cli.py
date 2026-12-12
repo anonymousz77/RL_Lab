@@ -1,0 +1,89 @@
+"""``rl-lab export``: ONNX policies, recorded episodes and parity fixtures for the site."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from rl_lab.envs import make_env
+from rl_lab.export.episodes import layout, parity_fixtures, rollout, teacher_trace
+from rl_lab.export.onnx import export_onnx, load_actor_critic
+from rl_lab.runner.registry import runs_root
+
+SITE_METHODS = ("ppo", "teacher_llm", "teacher_llm_reflexion", "teacher_oracle")
+
+
+def _check_obs(env_name: str, n: int = 64) -> np.ndarray:
+    env = make_env(env_name)
+    rng = np.random.default_rng(0)
+    obs, _ = env.reset(seed=123)
+    out = [obs["image"]]
+    while len(out) < n:
+        obs, _, term, trunc, _ = env.step(int(rng.integers(0, 7)))
+        out.append(obs["image"])
+        if term or trunc:
+            obs, _ = env.reset()
+    return np.stack(out)
+
+
+def pick_runs(registry: pd.DataFrame, env: str) -> dict[str, str]:
+    """For each site method, the main-sweep run with the median final success (seed tie-break)."""
+    chosen = {}
+    main = registry[(registry["sweep"] == "main") & (registry["env"] == env)]
+    for method in SITE_METHODS:
+        sub = main[main["method"] == method].sort_values(["final_success", "seed"])
+        if not sub.empty:
+            chosen[method] = str(sub.iloc[len(sub) // 2]["run_id"])
+    return chosen
+
+
+def run_export(args: argparse.Namespace) -> int:
+    results = Path(args.results)
+    runs = Path(args.runs) if args.runs else runs_root()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    registry = pd.read_parquet(results / "registry.parquet")
+    manifest: dict[str, Any] = {"envs": {}}
+    for env in sorted(set(registry["env"])):
+        chosen = pick_runs(registry, env)
+        if not chosen:
+            continue
+        env_entry: dict[str, Any] = {"runs": chosen, "models": {}, "layouts": []}
+        if args.what in ("onnx", "all"):
+            for method, run_id in chosen.items():
+                path = out / "models" / f"{env}-{method}.onnx"
+                report = export_onnx(runs / run_id / "policy.pt", path, _check_obs(env))
+                env_entry["models"][method] = {"file": f"models/{path.name}", **report}
+        if args.what in ("episodes", "all"):
+            models = {m: load_actor_critic(runs / r / "policy.pt")[0] for m, r in chosen.items()}
+            for i in range(args.layouts):
+                seed = 30_000 + i
+                env_obj = make_env(env)
+                env_obj.reset(seed=seed)
+                env_entry["layouts"].append(
+                    {
+                        "seed": seed,
+                        "layout": layout(env_obj),
+                        "episodes": {
+                            m: rollout(model, env, seed, i) for m, model in models.items()
+                        },
+                    }
+                )
+            env_entry["traces"] = {
+                m: teacher_trace(results / "runs" / r / "events.jsonl")
+                for m, r in chosen.items()
+                if m.startswith("teacher_llm")
+            }
+        manifest["envs"][env] = env_entry
+    (out / "episodes.json").write_text(json.dumps(manifest), encoding="utf-8")
+    fixtures = parity_fixtures(sorted(set(registry["env"])), episodes=4, steps=160)
+    fixture_path = Path("site/tests/fixtures/parity.json")
+    fixture_path.parent.mkdir(parents=True, exist_ok=True)
+    fixture_path.write_text(json.dumps(fixtures), encoding="utf-8")
+    print(f"[export] wrote {out / 'episodes.json'} and {fixture_path}")
+    return 0

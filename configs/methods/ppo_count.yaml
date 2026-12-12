@@ -1,0 +1,5 @@
+# PPO + count-based exploration bonus beta / sqrt(N(pose, carried, door)).
+extends: ../base.yaml
+bonus:
+  kind: count
+  beta: 0.01

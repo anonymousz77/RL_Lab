@@ -1,0 +1,9 @@
+# PPO + Random Network Distillation bonus.
+extends: ../base.yaml
+bonus:
+  kind: rnd
+  beta: 0.01
+  rnd:
+    feature_dim: 64
+    lr: 1.0e-4
+    update_proportion: 0.25

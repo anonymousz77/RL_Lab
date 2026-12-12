@@ -1,0 +1,27 @@
+name: Bug report
+description: Something is broken or produces wrong results
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the exact command and the error or unexpected output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Output of `rl-lab --version` and `git rev-parse --short HEAD`.
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python, torch (CPU/CUDA), GPU, Ollama version if relevant.
