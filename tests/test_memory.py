@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import socket
 import sys
 
 from rl_lab.runner.memory import (
@@ -14,7 +15,9 @@ from rl_lab.runner.memory import (
     idle_models,
     is_local,
     llm_reservation,
+    local_ports,
     server_commit_gb,
+    server_key,
     snapshot,
 )
 
@@ -107,6 +110,27 @@ def test_models_on_other_machines_take_no_local_memory() -> None:
     assert is_local("http://localhost:11434") and is_local(LOCAL) and not is_local(remote)
 
 
+def test_one_server_spelled_two_ways_counts_its_models_once() -> None:
+    other = "http://localhost:11434"
+    tables = {LOCAL: {"big": 5 * GB}, other: {"big": 5 * GB}}
+    sizes = {LOCAL: {"big": 4 * GB}, other: {"big": 4 * GB}}
+    res = llm_reservation(
+        [ModelRef(LOCAL, "big"), ModelRef(other, "big")],
+        tables.__getitem__,
+        sizes.__getitem__,
+        commit_factor=1.85,
+        server_commit=lambda: 7.4,
+        servers=[LOCAL, other],
+    )
+    assert res == Reservation()  # 7.4 GB expected once, 7.4 GB measured
+    assert server_key(LOCAL) == server_key(other) == "local:11434"
+    assert local_ports([LOCAL, other, "http://gpu-box:8080"]) == [11434]
+
+
+def test_this_machines_own_name_is_local() -> None:
+    assert is_local(f"http://{socket.gethostname()}:11434")
+
+
 def test_server_processes_are_llama_servers_and_ollama_runners() -> None:
     assert _is_server_process("llama-server.exe", [])
     assert _is_server_process("ollama_llama_server", [])
@@ -116,11 +140,11 @@ def test_server_processes_are_llama_servers_and_ollama_runners() -> None:
 
 
 def test_server_commit_is_measured_only_where_commit_is_limited() -> None:
-    measured = server_commit_gb()
-    if sys.platform == "win32":
-        assert measured is not None and measured >= 0.0
-    else:
-        assert measured is None
+    for measured in (server_commit_gb(), server_commit_gb([11434]), server_commit_gb([1])):
+        if sys.platform == "win32":
+            assert measured is not None and measured >= 0.0
+        else:
+            assert measured is None
 
 
 def test_idle_models_are_loaded_models_nobody_needs() -> None:

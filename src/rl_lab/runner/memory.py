@@ -18,6 +18,8 @@ stays reserved until it closes.
 from __future__ import annotations
 
 import ctypes
+import functools
+import socket
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -128,32 +130,97 @@ def _is_server_process(name: str, cmdline: list[str]) -> bool:
     return name.startswith("ollama") and "runner" in cmdline
 
 
+def _private_bytes(proc: psutil.Process) -> int:
+    return int(getattr(proc.memory_info(), "private", 0))
+
+
+def _listening_pid(port: int) -> int | None:
+    """The process listening on a local TCP port, if the OS lets us see it."""
+    try:
+        for conn in psutil.net_connections(kind="tcp"):
+            if conn.status == psutil.CONN_LISTEN and conn.laddr and conn.laddr.port == port:
+                return conn.pid
+    except (psutil.AccessDenied, OSError):
+        return None
+    return None
+
+
 if sys.platform == "win32":
 
-    def server_commit_gb() -> float | None:
-        """Private commit of local inference server processes in GB."""
+    def server_commit_gb(ports: Iterable[int] = ()) -> float | None:
+        """Private commit, in GB, of the inference processes behind the given local ports.
+
+        Each port's listener (e.g. ``ollama serve``) is found and the server processes it
+        spawned are measured, so an unrelated inference server on the machine cannot mask
+        the growth of a model the sweep depends on. Without ports, or if no listener can be
+        seen, every inference server process on the machine is measured.
+        """
+        roots = [pid for port in ports if (pid := _listening_pid(port)) is not None]
         total = 0
+        if roots:
+            seen: set[int] = set()
+            for root in roots:
+                try:
+                    children = psutil.Process(root).children(recursive=True)
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    continue
+                for proc in children:
+                    try:
+                        if proc.pid in seen or not _is_server_process(proc.name(), proc.cmdline()):
+                            continue
+                        seen.add(proc.pid)
+                        total += _private_bytes(proc)
+                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        continue
+            return total / GB
         for proc in psutil.process_iter(["name", "cmdline"]):
             try:
                 info = proc.info
-                if not _is_server_process(info.get("name") or "", info.get("cmdline") or []):
-                    continue
-                total += int(getattr(proc.memory_info(), "private", 0))
+                if _is_server_process(info.get("name") or "", info.get("cmdline") or []):
+                    total += _private_bytes(proc)
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
         return total / GB
 
 else:
 
-    def server_commit_gb() -> float | None:
+    def server_commit_gb(ports: Iterable[int] = ()) -> float | None:
         """Only Windows enforces a commit limit; elsewhere there is nothing to measure."""
         return None
 
 
+@functools.cache
+def _own_addresses() -> frozenset[str]:
+    names = {"localhost", "127.0.0.1", "::1", "0.0.0.0", "::"}
+    for name in (socket.gethostname(), socket.getfqdn()):
+        names.add(name.lower())
+    try:
+        for addrs in psutil.net_if_addrs().values():
+            for a in addrs:
+                if a.family in (socket.AF_INET, socket.AF_INET6):
+                    names.add(a.address.split("%")[0].lower())
+    except OSError:
+        pass
+    return frozenset(names)
+
+
 def is_local(base_url: str) -> bool:
     """Whether a server runs on this machine, so its models take this machine's memory."""
-    host = urlsplit(base_url).hostname or ""
-    return host in {"localhost", "127.0.0.1", "::1", "0.0.0.0"} or host.endswith(".localhost")
+    host = (urlsplit(base_url).hostname or "").lower()
+    return host.endswith(".localhost") or host in _own_addresses()
+
+
+def server_key(base_url: str) -> str:
+    """One key per server, however its address is spelled (localhost, 127.0.0.1, hostname)."""
+    parts = urlsplit(base_url)
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    host = "local" if is_local(base_url) else (parts.hostname or "").lower()
+    return f"{host}:{port}"
+
+
+def local_ports(servers: Iterable[str]) -> list[int]:
+    """Ports of the local servers among ``servers``."""
+    return sorted({int(server_key(u).rsplit(":", 1)[1]) for u in servers if is_local(u)})
 
 
 def llm_reservation(
@@ -179,14 +246,24 @@ def llm_reservation(
     expected footprint that the server processes have not committed yet is reserved as well,
     so a server that is still allocating cannot push the machine past the floor. Every
     model loaded on the local servers (the needed ones' servers plus ``servers``) is
-    expected, needed or not, because the measurement covers all server processes.
+    expected, needed or not, because the measurement covers all of those servers' processes;
+    ``server_commit`` should measure exactly those servers (see ``server_commit_gb``).
     """
     total = Reservation()
-    by_server: dict[str, set[str]] = {url: set() for url in servers}
+    # Keyed by server, not by spelling: one server reached as localhost and as 127.0.0.1
+    # must count its models once. ``urls`` keeps one address per server for the queries.
+    urls: dict[str, str] = {}
+    by_server: dict[str, set[str]] = {}
+    for url in servers:
+        urls.setdefault(server_key(url), url)
+        by_server.setdefault(server_key(url), set())
     for ref in needed:
-        by_server.setdefault(ref.base_url, set()).add(ref.model)
+        key = server_key(ref.base_url)
+        urls.setdefault(key, ref.base_url)
+        by_server.setdefault(key, set()).add(ref.model)
     expected_loaded_gb = 0.0
-    for base_url, models in by_server.items():
+    for key, models in by_server.items():
+        base_url = urls[key]
         if not is_local(base_url):
             continue
         resident = loaded(base_url)

@@ -47,6 +47,7 @@ from rl_lab.runner.memory import (
     Reservation,
     idle_models,
     llm_reservation,
+    local_ports,
     server_commit_gb,
     snapshot,
 )
@@ -179,7 +180,7 @@ class _LLMServers:
             self.needed(unfinished),
             loaded_models,
             installed_models,
-            server_commit=server_commit_gb,
+            server_commit=lambda: server_commit_gb(local_ports(self.servers())),
             servers=self.servers(),
         )
 
