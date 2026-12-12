@@ -123,6 +123,11 @@ class LLMConfig(_Strict):
     max_retries: int = Field(4, ge=0)
     max_reasks: int = Field(2, ge=0)
     rate_limit_per_s: float = Field(20.0, gt=0)
+    seed: int = Field(0, description="base sampling seed; sample k of a prompt uses seed + 1000k")
+    effort: Literal["low", "medium", "high"] = Field("low", description="anthropic backend only")
+    api_key_env: str = Field("OPENAI_API_KEY", description="openai backend: env var with the key")
+    price_in_per_mtok: float = Field(0.0, ge=0, description="USD per 1M prompt tokens (0 = local)")
+    price_out_per_mtok: float = Field(0.0, ge=0, description="USD per 1M completion tokens")
     cache: CacheConfig = CacheConfig()
 
 
@@ -160,7 +165,14 @@ class ExperimentConfig(_Strict):
 
 # Fields that do not change the experiment definition and are excluded from the config hash.
 # (The device actually used is recorded in each run's manifest.)
-_NON_SEMANTIC = (("llm", "cache", "path"), ("run", "device"), ("run", "torch_threads"))
+_NON_SEMANTIC = (
+    ("llm", "cache", "path"),
+    ("llm", "price_in_per_mtok"),
+    ("llm", "price_out_per_mtok"),
+    ("llm", "api_key_env"),
+    ("run", "device"),
+    ("run", "torch_threads"),
+)
 
 
 def config_hash(cfg: ExperimentConfig) -> str:

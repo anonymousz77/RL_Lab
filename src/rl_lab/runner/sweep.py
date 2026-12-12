@@ -80,9 +80,24 @@ def run_state(spec: RunSpec) -> str:
     if m is None:
         return "pending"
     status = str(m.data.get("status"))
-    if m.data.get("config_hash") not in (None, spec.expected_hash):
+    if current_hash(runs_root() / spec.run_id) not in (None, spec.expected_hash):
         return "stale"
     return status
+
+
+def current_hash(run_dir: Path) -> str | None:
+    """Hash of the run's stored config under the *current* schema.
+
+    New config fields get their defaults when an older run's ``config.yaml`` is loaded,
+    so adding a field never marks finished runs stale; changing a value does. The hash
+    recorded at run time stays in the manifest as provenance.
+    """
+    path = run_dir / "config.yaml"
+    if not path.exists():
+        m = Manifest.load(run_dir)
+        return None if m is None else m.data.get("config_hash")
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return config_hash(ExperimentConfig.model_validate(data))
 
 
 def _execute(run_id: str, cfg_dict: dict[str, Any]) -> tuple[str, str, str]:

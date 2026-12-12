@@ -31,6 +31,9 @@ dependencies = [
   "onnxruntime>=1.18",
 ]
 
+[project.optional-dependencies]
+anthropic = ["anthropic>=2.20"]
+
 [project.scripts]
 rl-lab = "rl_lab.cli:main"
 
@@ -50,6 +53,7 @@ dev = [
   "types-psutil",
   "pandas-stubs",
   "pip-audit>=2.7",
+  "anthropic>=2.20",
 ]
 
 [build-system]
