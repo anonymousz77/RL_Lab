@@ -24,6 +24,7 @@
     "allowImportingTsExtensions": true
   },
   "include": [
+    "scripts/og.ts",
     "src",
     "tests",
     "e2e",

@@ -11,6 +11,7 @@
     "build": "npm run prepare-assets && tsc --noEmit && vite build",
     "preview": "vite preview",
     "serve": "node scripts/serve.mjs",
+    "og": "node --experimental-strip-types --no-warnings scripts/og.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
