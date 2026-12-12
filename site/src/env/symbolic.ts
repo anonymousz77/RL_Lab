@@ -1,7 +1,7 @@
 // Symbolic reading of a historical observation and the planner's text, ported from
 // rl_lab.envs.symbolic, rl_lab.teacher.describe and rl_lab.teacher.options.step_done.
 // Parity with Python is tested step by step in tests/parity.test.ts.
-import { COLOR_NAMES, DIR_TO_VEC, NO_AGENT, OBJECT } from "./constants";
+import { COLOR_NAMES, DIR_TO_VEC, NO_AGENT, OBJECT } from "./constants.ts";
 
 export interface SeenObject {
   kind: "key" | "door";

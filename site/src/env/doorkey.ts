@@ -15,7 +15,7 @@ import {
   NO_AGENT,
   OBJECT,
   COLOR_INDEX,
-} from "./constants";
+} from "./constants.ts";
 
 export type Cell =
   | { kind: "wall"; color: number }

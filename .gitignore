@@ -4,8 +4,8 @@ __pycache__/
 *.egg-info/
 .venv/
 .venv-*/
-build/
-dist/
+/build/
+/dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -38,3 +38,5 @@ site/dist/
 site/test-results/
 site/playwright-report/
 site/.lighthouseci/
+# Copied from paper/report.pdf at build time
+site/public/rl-lab-report.pdf
