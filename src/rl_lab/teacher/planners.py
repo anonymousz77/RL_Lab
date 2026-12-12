@@ -141,6 +141,7 @@ class LLMPlanner:
         self.memory = memory
         self.table: dict[tuple[str, int], PlanDistribution] = {}
         self.queries = 0
+        self.outage_fallbacks = 0
         self.vocab = step_vocabulary(with_colors)
         self.schema: dict[str, Any] = {
             "type": "object",
@@ -228,7 +229,14 @@ class LLMPlanner:
         plans = tuple(sorted(counts, key=lambda p: (-counts[p], [str(s) for s in p])))
         total = sum(counts.values())
         dist = PlanDistribution(plans, tuple(counts[p] / total for p in plans), source)
-        self.table[key] = dist
+        # Invalid replies are deterministic for a fixed prompt and seed, so they are memoised
+        # like any answer. A fallback caused by the backend being unreachable is not: the same
+        # situation is asked again the next time it occurs (each ask already retried with backoff).
+        transient = any(r.source == "fallback" and r.reason == "unavailable" for r in results)
+        if transient:
+            self.outage_fallbacks += 1
+        else:
+            self.table[key] = dist
         self.events.append(
             {
                 "description": description,
@@ -249,6 +257,7 @@ class LLMPlanner:
         return {
             "planner/queries": float(self.queries),
             "planner/table_size": float(len(self.table)),
+            "planner/outage_fallbacks": float(self.outage_fallbacks),
             **self.gateway.acct.summary(),
         }
 
@@ -256,12 +265,14 @@ class LLMPlanner:
         return {
             "table": dict(self.table),
             "queries": self.queries,
+            "outage_fallbacks": self.outage_fallbacks,
             "acct": self.gateway.acct.state_dict(),
         }
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
         self.table = dict(state["table"])
         self.queries = int(state["queries"])
+        self.outage_fallbacks = int(state.get("outage_fallbacks", 0))
         self.gateway.acct.load_state_dict(state["acct"])
 
     def close(self) -> None:

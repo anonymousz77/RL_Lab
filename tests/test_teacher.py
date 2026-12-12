@@ -141,6 +141,30 @@ def test_llm_planner_falls_back_to_explore_on_invalid_output() -> None:
     assert backend.calls == 6
 
 
+def test_llm_planner_retries_situations_that_hit_an_outage() -> None:
+    from rl_lab.llm.backends.base import BackendError
+
+    answer = json.dumps({"reasoning": "get key", "plan": ["go to <key>"]})
+    # Calls 0-2 fail (the server is down for one ask and its 2 retries); later calls work.
+    backend = ScriptedBackend(
+        lambda req, i: answer, {i: BackendError("503", True) for i in range(3)}
+    )
+    gw = Gateway(
+        LLMConfig(backend="scripted", cache={"mode": "off"}, max_retries=2),
+        backend=backend,
+        sleep=lambda _: None,
+    )
+    planner = LLMPlanner(gw, PlannerConfig(n_samples=1), False)
+    env = make_env("simple").unwrapped
+    env.reset(seed=1)
+    s = extract(env.gen_obs()["image"])
+    first = planner.plan(s, "Agent sees <key>, holds <nothing>.")
+    assert first.source == "fallback" and planner.outage_fallbacks == 1
+    second = planner.plan(s, "Agent sees <key>, holds <nothing>.")
+    assert second.source == "llm" and second.top() == (Step(Verb.GO_TO, ObjectRef("key")),)
+    assert planner.plan(s, "Agent sees <key>, holds <nothing>.") is second  # now memoised
+
+
 def test_llm_planner_rejects_colours_in_uncoloured_task() -> None:
     planner, _ = _scripted_planner({"reasoning": "x", "plan": ["go to <red key>"]}, n=1)
     env = make_env("simple").unwrapped
