@@ -28,11 +28,11 @@ audit:              ## vulnerability audit of the exact locked dependency set
 smoke:              ## three methods x four tiny updates
 	$(PY) rl-lab sweep configs/sweeps/smoke.yaml --workers 2
 
-sweep-main:         ## the 150-run main comparison (hours; resumable)
-	$(PY) rl-lab sweep configs/sweeps/main.yaml --workers 4 --llm-workers 3
+sweep-main:         ## the 150-run main comparison (hours; resumable; workers admitted by free memory)
+	$(PY) rl-lab sweep configs/sweeps/main.yaml --workers 8 --llm-workers 3
 
 sweep-ablations:
-	$(PY) rl-lab sweep configs/sweeps/ablations.yaml --workers 4 --llm-workers 3
+	$(PY) rl-lab sweep configs/sweeps/ablations.yaml --workers 8 --llm-workers 3
 
 report:             ## collect finished runs and rebuild every figure and table
 	$(PY) rl-lab report --collect
