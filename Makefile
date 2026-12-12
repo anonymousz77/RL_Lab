@@ -1,0 +1,50 @@
+# Common tasks. Requires uv (https://docs.astral.sh/uv/).
+.PHONY: install lint typecheck test test-all smoke sweep-main sweep-ablations report export paper site docker docker-smoke clean
+
+PY := uv run
+
+install:            ## create .venv with all dependencies (CPU torch on Linux)
+	uv sync --locked
+
+lint:
+	$(PY) ruff check .
+	$(PY) ruff format --check .
+
+typecheck:
+	$(PY) mypy
+
+test:               ## fast test suite (what CI runs)
+	$(PY) pytest -q -m "not slow and not ollama and not perf"
+
+test-all:           ## everything, including the live-Ollama tests
+	$(PY) pytest -q
+
+smoke:              ## three methods x four tiny updates
+	$(PY) rl-lab sweep configs/sweeps/smoke.yaml --workers 2
+
+sweep-main:         ## the 150-run main comparison (hours; resumable)
+	$(PY) rl-lab sweep configs/sweeps/main.yaml --workers 4 --llm-workers 3
+
+sweep-ablations:
+	$(PY) rl-lab sweep configs/sweeps/ablations.yaml --workers 4 --llm-workers 3
+
+report:             ## collect finished runs and rebuild every figure and table
+	$(PY) rl-lab report --collect
+
+export:             ## ONNX policies + recorded episodes for the site
+	$(PY) rl-lab export all
+
+paper:              ## build paper/report.pdf (needs tectonic on PATH)
+	cd paper && tectonic report.tex
+
+site:
+	cd site && npm ci && npm run build
+
+docker:
+	docker build -t rl-lab .
+
+docker-smoke: docker
+	docker run --rm rl-lab train --config configs/methods/ppo.yaml --env simple --steps 4096 --set run.final_eval_episodes=4 --set run.eval_episodes=2
+
+clean:
+	rm -rf .pytest_cache .mypy_cache .ruff_cache .ci-runs

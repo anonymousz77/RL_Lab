@@ -210,3 +210,37 @@ def test_anthropic_refusal_is_not_retried() -> None:
     with pytest.raises(BackendError) as info:
         backend.chat(ChatRequest("m", "s", "u", {}, 0.0, 16), 5.0)
     assert info.value.retryable is False
+
+
+def _opener(path: str, barrier_path: str) -> None:
+    import time as _t
+
+    while not Path(barrier_path).exists():
+        _t.sleep(0.001)
+    cache = ResponseCache(path)
+    cache.put("k", "b", "m", {}, CachedResponse("{}", 1, 1, 0.0))
+    cache.close()
+
+
+def test_simultaneous_first_open_does_not_quarantine(tmp_path: Path) -> None:
+    path = str(tmp_path / "fresh.sqlite")
+    barrier = tmp_path / "go"
+    ctx = mp.get_context("spawn")
+    procs = [ctx.Process(target=_opener, args=(path, str(barrier))) for _ in range(6)]
+    for p in procs:
+        p.start()
+    barrier.write_text("go")
+    for p in procs:
+        p.join(60)
+        assert p.exitcode == 0
+    assert not list(tmp_path.glob("*.corrupt-*"))
+    assert len(ResponseCache(path)) == 1
+
+
+def test_lock_errors_are_not_corruption() -> None:
+    import sqlite3
+
+    from rl_lab.llm.cache import is_corruption
+
+    assert not is_corruption(sqlite3.OperationalError("database is locked"))
+    assert is_corruption(sqlite3.DatabaseError("file is not a database"))

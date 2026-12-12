@@ -25,6 +25,14 @@ CREATE TABLE IF NOT EXISTS responses (
 """
 
 
+def is_corruption(exc: sqlite3.DatabaseError) -> bool:
+    """True only for a damaged or foreign file, never for lock contention."""
+    if isinstance(exc, sqlite3.OperationalError):
+        return False
+    text = str(exc).lower()
+    return "not a database" in text or "malformed" in text or "file is encrypted" in text
+
+
 def request_key(payload: dict[str, Any]) -> str:
     """sha256 over the canonical JSON of everything that determines a response."""
     blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -47,12 +55,25 @@ class ResponseCache:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.quarantined: Path | None = None
         try:
-            self._conn = self._open(busy_timeout_ms)
-        except sqlite3.DatabaseError:
+            self._conn = self._open_with_retry(busy_timeout_ms)
+        except sqlite3.DatabaseError as exc:
+            if not is_corruption(exc):
+                raise
             # Corrupt file: keep it for inspection and start a fresh cache.
             self.quarantined = self.path.with_suffix(f".corrupt-{int(time.time())}")
             self.path.rename(self.quarantined)
-            self._conn = self._open(busy_timeout_ms)
+            self._conn = self._open_with_retry(busy_timeout_ms)
+
+    def _open_with_retry(self, busy_timeout_ms: int, attempts: int = 20) -> sqlite3.Connection:
+        """Open, retrying transient lock contention (several workers start at once)."""
+        for attempt in range(attempts):
+            try:
+                return self._open(busy_timeout_ms)
+            except sqlite3.OperationalError:
+                if attempt == attempts - 1:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
+        raise AssertionError("unreachable")
 
     def _open(self, busy_timeout_ms: int) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=busy_timeout_ms / 1000, isolation_level=None)
