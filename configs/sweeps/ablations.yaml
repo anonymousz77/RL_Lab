@@ -1,0 +1,18 @@
+# Ablations on ColoredDoorKey (the variant where the planner must reason about colours).
+# The unablated reference runs are main/teacher_llm/colored/* and main/teacher_llm_reflexion/colored/*.
+name: ablations
+groups:
+  # Distillation schedule (main uses linear 1 -> 0 over the first half).
+  - {method: teacher_llm, tag: sched-exponential, config: ../methods/teacher_llm.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {teacher.distill.schedule: exponential}}
+  - {method: teacher_llm, tag: sched-constant, config: ../methods/teacher_llm.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {teacher.distill.schedule: constant}}
+  - {method: teacher_llm, tag: sched-adaptive, config: ../methods/teacher_llm.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {teacher.distill.schedule: adaptive}}
+  # LLM size (main uses qwen2.5:7b-instruct).
+  - {method: teacher_llm, tag: qwen-3b, config: ../methods/teacher_llm.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {llm.model: "qwen2.5:3b-instruct"}}
+  - {method: teacher_llm, tag: qwen-1.5b, config: ../methods/teacher_llm.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {llm.model: "qwen2.5:1.5b-instruct"}}
+  - {method: teacher_llm_reflexion, tag: qwen-3b, config: ../methods/teacher_llm_reflexion.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {llm.model: "qwen2.5:3b-instruct"}}
+  - {method: teacher_llm_reflexion, tag: qwen-1.5b, config: ../methods/teacher_llm_reflexion.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {llm.model: "qwen2.5:1.5b-instruct"}}
+  # Reflexion memory size (main uses 4 lessons).
+  - {method: teacher_llm_reflexion, tag: memory-1, config: ../methods/teacher_llm_reflexion.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {reflexion.capacity: 1}}
+  - {method: teacher_llm_reflexion, tag: memory-8, config: ../methods/teacher_llm_reflexion.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {reflexion.capacity: 8}}
+  # Response cache off (main shares one persistent cache across runs).
+  - {method: teacher_llm, tag: cache-off, config: ../methods/teacher_llm.yaml, envs: [colored], seeds: [1, 2, 3, 4, 5], set: {llm.cache.mode: "off"}}
