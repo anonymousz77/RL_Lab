@@ -26,7 +26,7 @@ def _overrides(pairs: Sequence[str]) -> dict[str, Any]:
 
 def cmd_train(args: argparse.Namespace) -> int:
     from rl_lab.runner.registry import runs_root
-    from rl_lab.train.trainer import Trainer
+    from rl_lab.train.trainer import ConfigMismatchError, Trainer
 
     overrides = _overrides(args.set)
     if args.env:
@@ -39,7 +39,11 @@ def cmd_train(args: argparse.Namespace) -> int:
     trainer_id = args.run_id or f"adhoc/{Path(args.config).stem}/{cfg.env.name}/s{cfg.run.seed}"
     run_dir = Path(args.run_dir) if args.run_dir else runs_root() / trainer_id
     trainer = Trainer(cfg, run_dir, trainer_id)
-    final = trainer.train(resume=not args.no_resume)
+    try:
+        final = trainer.train(resume=not args.no_resume)
+    except ConfigMismatchError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     print(json.dumps(final, indent=2))
     return 0
 
@@ -63,17 +67,28 @@ def cmd_eval(args: argparse.Namespace) -> int:
 
 
 def cmd_sweep(args: argparse.Namespace) -> int:
+    from rl_lab.runner.memory import MemoryBudget, Reservation
     from rl_lab.runner.sweep import print_status, run_sweep
 
     if args.status:
         print_status(Path(args.sweep))
         return 0
+    budget = (
+        None
+        if args.no_memory_guard
+        else MemoryBudget(
+            min_available_gb=args.min_free_gb,
+            min_commit_headroom_gb=args.min_commit_headroom_gb,
+            run=Reservation(args.run_ram_gb, args.run_commit_gb),
+        )
+    )
     return run_sweep(
         Path(args.sweep),
         workers=args.workers,
         llm_workers=args.llm_workers,
         dry_run=args.dry_run,
         only=args.only,
+        budget=budget,
     )
 
 
@@ -122,9 +137,23 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("sweep", help="run a sweep file in a resumable process pool")
     s.add_argument("sweep", help="sweep YAML (e.g. configs/sweeps/main.yaml)")
     s.add_argument(
-        "--workers", type=int, default=4, help="concurrent runs (each CUDA run commits ~2.8 GB)"
+        "--workers",
+        type=int,
+        default=8,
+        help="hard cap on concurrent runs; within it, memory decides (see --min-free-gb)",
     )
-    s.add_argument("--llm-workers", type=int, default=3)
+    s.add_argument("--llm-workers", type=int, default=3, help="cap on concurrent LLM runs")
+    mem = s.add_argument_group("memory guard (start a run only while these floors hold)")
+    mem.add_argument("--min-free-gb", type=float, default=2.5, help="available RAM floor")
+    mem.add_argument(
+        "--min-commit-headroom-gb",
+        type=float,
+        default=4.0,
+        help="Windows commit-charge headroom floor (ignored on Linux/macOS)",
+    )
+    mem.add_argument("--run-ram-gb", type=float, default=1.7, help="resident size of one run")
+    mem.add_argument("--run-commit-gb", type=float, default=2.4, help="commit of one run")
+    mem.add_argument("--no-memory-guard", action="store_true", help="use the fixed caps only")
     s.add_argument("--only", help="substring filter on run ids")
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--status", action="store_true")
