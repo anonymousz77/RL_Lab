@@ -22,7 +22,7 @@ jobs:
       RL_LAB_CACHE: ${{ github.workspace }}/.ci-runs/llm_cache.sqlite
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - name: Install (CPU torch on Linux via the pytorch-cpu index)
