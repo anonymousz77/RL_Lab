@@ -5,8 +5,14 @@ from pathlib import Path
 
 import pytest
 import torch
+from hypothesis import settings
 
 torch.set_num_threads(1)
+
+# Property tests check correctness, not speed: no per-example deadline, so a busy
+# machine (or a shared CI runner) cannot turn a slow example into a failure.
+settings.register_profile("rl-lab", deadline=None)
+settings.load_profile("rl-lab")
 
 
 @pytest.fixture(autouse=True)
