@@ -145,39 +145,45 @@ def _listening_pid(port: int) -> int | None:
     return None
 
 
+def _processes_behind(ports: Iterable[int]) -> list[psutil.Process] | None:
+    """Each port's listener and everything it spawned, or None unless every port resolves."""
+    ports = list(ports)
+    if not ports:
+        return None
+    procs: list[psutil.Process] = []
+    for port in ports:
+        pid = _listening_pid(port)
+        if pid is None:
+            return None
+        try:
+            root = psutil.Process(pid)
+            procs += [root, *root.children(recursive=True)]
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            return None
+    return procs
+
+
 if sys.platform == "win32":
 
     def server_commit_gb(ports: Iterable[int] = ()) -> float | None:
         """Private commit, in GB, of the inference processes behind the given local ports.
 
-        Each port's listener (e.g. ``ollama serve``) is found and the server processes it
-        spawned are measured, so an unrelated inference server on the machine cannot mask
-        the growth of a model the sweep depends on. Without ports, or if no listener can be
-        seen, every inference server process on the machine is measured.
+        Each port's listener (``ollama serve``, or a standalone ``llama-server``) and the
+        processes it spawned are measured, so an unrelated inference server on the machine
+        cannot mask the growth of a model the sweep depends on. If any port's listener
+        cannot be seen, every inference server process on the machine is measured instead.
         """
-        roots = [pid for port in ports if (pid := _listening_pid(port)) is not None]
+        procs = _processes_behind(ports)
+        if procs is None:
+            procs = list(psutil.process_iter())
         total = 0
-        if roots:
-            seen: set[int] = set()
-            for root in roots:
-                try:
-                    children = psutil.Process(root).children(recursive=True)
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    continue
-                for proc in children:
-                    try:
-                        if proc.pid in seen or not _is_server_process(proc.name(), proc.cmdline()):
-                            continue
-                        seen.add(proc.pid)
-                        total += _private_bytes(proc)
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
-                        continue
-            return total / GB
-        for proc in psutil.process_iter(["name", "cmdline"]):
+        seen: set[int] = set()
+        for proc in procs:
             try:
-                info = proc.info
-                if _is_server_process(info.get("name") or "", info.get("cmdline") or []):
-                    total += _private_bytes(proc)
+                if proc.pid in seen or not _is_server_process(proc.name(), proc.cmdline()):
+                    continue
+                seen.add(proc.pid)
+                total += _private_bytes(proc)
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
         return total / GB
@@ -206,21 +212,32 @@ def _own_addresses() -> frozenset[str]:
 
 def is_local(base_url: str) -> bool:
     """Whether a server runs on this machine, so its models take this machine's memory."""
+    if _port(base_url) is None:
+        return False
     host = (urlsplit(base_url).hostname or "").lower()
     return host.endswith(".localhost") or host in _own_addresses()
 
 
+def _port(base_url: str) -> int | None:
+    parts = urlsplit(base_url)
+    try:
+        return parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:  # malformed or out-of-range port
+        return None
+
+
 def server_key(base_url: str) -> str:
     """One key per server, however its address is spelled (localhost, 127.0.0.1, hostname)."""
-    parts = urlsplit(base_url)
-    port = parts.port or (443 if parts.scheme == "https" else 80)
-    host = "local" if is_local(base_url) else (parts.hostname or "").lower()
+    port = _port(base_url)
+    if port is None:
+        return base_url  # unparseable: its own server, never local
+    host = "local" if is_local(base_url) else (urlsplit(base_url).hostname or "").lower()
     return f"{host}:{port}"
 
 
 def local_ports(servers: Iterable[str]) -> list[int]:
     """Ports of the local servers among ``servers``."""
-    return sorted({int(server_key(u).rsplit(":", 1)[1]) for u in servers if is_local(u)})
+    return sorted({p for u in servers if is_local(u) and (p := _port(u)) is not None})
 
 
 def llm_reservation(

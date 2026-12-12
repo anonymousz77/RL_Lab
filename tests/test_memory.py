@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import socket
 import sys
 
@@ -12,6 +13,7 @@ from rl_lab.runner.memory import (
     ModelRef,
     Reservation,
     _is_server_process,
+    _processes_behind,
     idle_models,
     is_local,
     llm_reservation,
@@ -129,6 +131,26 @@ def test_one_server_spelled_two_ways_counts_its_models_once() -> None:
 
 def test_this_machines_own_name_is_local() -> None:
     assert is_local(f"http://{socket.gethostname()}:11434")
+
+
+def test_a_malformed_server_address_is_never_local_and_never_raises() -> None:
+    bad = "http://localhost:99999999"
+    assert not is_local(bad)
+    assert server_key(bad) == bad
+    assert local_ports([bad, LOCAL]) == [11434]
+    assert llm_reservation([ModelRef(bad, "m")], lambda _: {}, lambda _: {"m": GB}) == Reservation()
+
+
+def test_processes_behind_a_port_include_the_listener_itself() -> None:
+    # The test process listens on an ephemeral port; it must be among the measured processes.
+    with socket.socket() as srv:
+        srv.bind(("127.0.0.1", 0))
+        srv.listen()
+        port = srv.getsockname()[1]
+        procs = _processes_behind([port])
+    if procs is not None:  # None where the OS hides other processes' sockets
+        assert os.getpid() in {p.pid for p in procs}
+    assert _processes_behind([]) is None
 
 
 def test_server_processes_are_llama_servers_and_ollama_runners() -> None:
