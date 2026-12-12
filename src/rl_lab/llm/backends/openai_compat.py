@@ -52,16 +52,19 @@ class OpenAICompatBackend:
         latency = time.perf_counter() - start
         if resp.status_code != 200:
             raise http_error(resp.status_code, resp.text, resp.headers.get("retry-after"))
-        data = resp.json()
-        usage = data.get("usage") or {}
-        choice = (data.get("choices") or [{}])[0]
-        return ChatResponse(
-            text=str((choice.get("message") or {}).get("content") or ""),
-            prompt_tokens=int(usage.get("prompt_tokens") or 0),
-            completion_tokens=int(usage.get("completion_tokens") or 0),
-            latency_s=latency,
-            extra={"finish_reason": choice.get("finish_reason")},
-        )
+        try:
+            data = resp.json()
+            usage = data.get("usage") or {}
+            choice = (data.get("choices") or [{}])[0]
+            return ChatResponse(
+                text=str((choice.get("message") or {}).get("content") or ""),
+                prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                completion_tokens=int(usage.get("completion_tokens") or 0),
+                latency_s=latency,
+                extra={"finish_reason": choice.get("finish_reason")},
+            )
+        except (ValueError, TypeError, AttributeError, IndexError) as exc:
+            raise BackendError(f"malformed response: {resp.text[:200]!r}", True) from exc
 
     def close(self) -> None:
         self._client.close()

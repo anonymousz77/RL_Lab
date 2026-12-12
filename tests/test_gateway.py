@@ -244,3 +244,71 @@ def test_lock_errors_are_not_corruption() -> None:
 
     assert not is_corruption(sqlite3.OperationalError("database is locked"))
     assert is_corruption(sqlite3.DatabaseError("file is not a database"))
+
+
+def test_fallback_reason_separates_outage_from_invalid_replies(tmp_path: Path) -> None:
+    down = ScriptedBackend(lambda r, i: "{}", {i: BackendError("503", True) for i in range(10)})
+    gw, _ = make(tmp_path, down, max_retries=1)
+    assert ask(gw).reason == "unavailable"
+    garbage = ScriptedBackend(lambda r, i: "not json")
+    gw2, _ = make(tmp_path / "b", garbage)
+    res = ask(gw2)
+    assert res.source == "fallback" and res.reason == "invalid"
+
+
+def test_malformed_200_response_is_a_retryable_backend_error() -> None:
+    import httpx
+
+    from rl_lab.llm.backends.ollama import OllamaBackend
+    from rl_lab.llm.backends.openai_compat import OpenAICompatBackend
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>gateway hiccup</html>")
+
+    for backend in (OllamaBackend(), OpenAICompatBackend("http://x/v1")):
+        backend._client = httpx.Client(transport=httpx.MockTransport(handler))
+        with pytest.raises(BackendError) as info:
+            backend.chat(ChatRequest("m", "s", "u", {}, 0.0, 16), 5.0)
+        assert info.value.retryable is True
+
+
+def test_anthropic_rate_limit_with_http_date_retry_after_is_retryable() -> None:
+    import anthropic
+    import httpx
+
+    response = httpx.Response(
+        429,
+        headers={"retry-after": "Wed, 21 Oct 2026 07:28:00 GMT"},
+        request=httpx.Request("POST", "https://api.example/v1/messages"),
+    )
+
+    def create(**_: Any) -> Any:
+        raise anthropic.RateLimitError("rate limited", response=response, body=None)
+
+    backend = AnthropicBackend(
+        client=SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=create)))
+    )
+    with pytest.raises(BackendError) as info:
+        backend.chat(ChatRequest("m", "s", "u", {}, 0.0, 16), 5.0)
+    assert info.value.retryable is True and info.value.retry_after is None
+
+
+def test_quarantine_tolerates_a_concurrent_winner(tmp_path: Path, monkeypatch: Any) -> None:
+    path = tmp_path / "shared.sqlite"
+    path.write_bytes(b"this is not a sqlite database" * 100)
+    real_rename = Path.rename
+
+    def rename_after_other_process_won(self: Path, target: Any) -> Any:
+        # Another worker quarantined the file and created a fresh cache in its place.
+        if self == path:
+            monkeypatch.setattr(Path, "rename", real_rename)
+            real_rename(path, tmp_path / "other.corrupt")
+            ResponseCache(path).close()
+            raise FileNotFoundError(str(path))
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename_after_other_process_won)
+    cache = ResponseCache(path)
+    assert cache.quarantined is None  # the other process did it
+    cache.put("k", "b", "m", {}, CachedResponse("{}", 1, 1, 0.0))
+    assert cache.get("k") is not None

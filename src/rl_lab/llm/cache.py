@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
 import sqlite3
 import time
 from dataclasses import dataclass
@@ -54,15 +56,34 @@ class ResponseCache:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.quarantined: Path | None = None
-        try:
-            self._conn = self._open_with_retry(busy_timeout_ms)
-        except sqlite3.DatabaseError as exc:
-            if not is_corruption(exc):
-                raise
-            # Corrupt file: keep it for inspection and start a fresh cache.
-            self.quarantined = self.path.with_suffix(f".corrupt-{int(time.time())}")
-            self.path.rename(self.quarantined)
-            self._conn = self._open_with_retry(busy_timeout_ms)
+        self._conn = self._open_or_quarantine(busy_timeout_ms)
+
+    def _open_or_quarantine(self, busy_timeout_ms: int, attempts: int = 20) -> sqlite3.Connection:
+        """Open the cache; a corrupt file is moved aside (kept for inspection) and replaced.
+
+        Several workers can find the same corrupt file at once. Only one rename wins; the
+        others see the file gone (or, on Windows, still held open) and simply retry the open.
+        """
+        for attempt in range(attempts):
+            try:
+                return self._open_with_retry(busy_timeout_ms)
+            except sqlite3.DatabaseError as exc:
+                if not is_corruption(exc) or attempt == attempts - 1:
+                    raise
+            target = self.path.with_name(
+                f"{self.path.name}.corrupt-{int(time.time())}-{os.getpid()}"
+            )
+            try:
+                self.path.rename(target)
+            except (FileNotFoundError, PermissionError):
+                time.sleep(0.05 * (attempt + 1))
+                continue
+            self.quarantined = target
+            for suffix in ("-wal", "-shm"):
+                side = self.path.with_name(self.path.name + suffix)
+                with contextlib.suppress(OSError):
+                    side.rename(target.with_name(target.name + suffix))
+        raise AssertionError("unreachable")
 
     def _open_with_retry(self, busy_timeout_ms: int, attempts: int = 20) -> sqlite3.Connection:
         """Open, retrying transient lock contention (several workers start at once)."""

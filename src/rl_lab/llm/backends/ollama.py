@@ -45,14 +45,54 @@ class OllamaBackend:
         latency = time.perf_counter() - start
         if resp.status_code != 200:
             raise http_error(resp.status_code, resp.text, resp.headers.get("retry-after"))
-        data = resp.json()
-        return ChatResponse(
-            text=str(data.get("message", {}).get("content", "")),
-            prompt_tokens=int(data.get("prompt_eval_count") or 0),
-            completion_tokens=int(data.get("eval_count") or 0),
-            latency_s=latency,
-            extra={"done_reason": data.get("done_reason")},
-        )
+        try:
+            data = resp.json()
+            return ChatResponse(
+                text=str(data.get("message", {}).get("content", "")),
+                prompt_tokens=int(data.get("prompt_eval_count") or 0),
+                completion_tokens=int(data.get("eval_count") or 0),
+                latency_s=latency,
+                extra={"done_reason": data.get("done_reason")},
+            )
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise BackendError(f"malformed response: {resp.text[:200]!r}", True) from exc
 
     def close(self) -> None:
         self._client.close()
+
+
+# ---------------------------------------------------------------- server residency helpers
+# Used by the sweep scheduler to budget memory for models that are (or will be) loaded.
+
+
+def loaded_models(base_url: str, timeout_s: float = 3.0) -> dict[str, int]:
+    """Models the server holds in memory now, name -> size in bytes ({} if unreachable)."""
+    try:
+        resp = httpx.get(f"{base_url.rstrip('/')}/api/ps", timeout=timeout_s)
+        resp.raise_for_status()
+        return {str(m["name"]): int(m.get("size") or 0) for m in resp.json().get("models", [])}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def installed_models(base_url: str, timeout_s: float = 3.0) -> dict[str, int]:
+    """Models available on the server, name -> file size in bytes ({} if unreachable)."""
+    try:
+        resp = httpx.get(f"{base_url.rstrip('/')}/api/tags", timeout=timeout_s)
+        resp.raise_for_status()
+        return {str(m["name"]): int(m.get("size") or 0) for m in resp.json().get("models", [])}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def unload_model(base_url: str, model: str, timeout_s: float = 30.0) -> bool:
+    """Ask the server to release ``model`` now (keep_alive 0). True on success."""
+    try:
+        resp = httpx.post(
+            f"{base_url.rstrip('/')}/api/generate",
+            json={"model": model, "keep_alive": 0},
+            timeout=timeout_s,
+        )
+        return resp.status_code == 200
+    except httpx.HTTPError:
+        return False

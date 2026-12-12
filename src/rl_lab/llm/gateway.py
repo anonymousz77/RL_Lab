@@ -119,6 +119,8 @@ class GatewayResult(Generic[T]):
     source: str  # "cache" | "backend" | "fallback"
     latency_s: float
     raw: str | None = None
+    reason: str | None = None
+    """Why a fallback was returned: "unavailable" (backend errors) or "invalid" (bad replies)."""
 
 
 def build_backend(cfg: LLMConfig) -> Backend:
@@ -225,6 +227,7 @@ class Gateway:
                     self.acct.cached_completion_tokens += hit.completion_tokens
                     return GatewayResult(value, "cache", 0.0, hit.text)
         latency = 0.0
+        reason = "invalid"
         for reask in range(self.cfg.max_reasks + 1):
             req = ChatRequest(**{**base.__dict__, "seed": (base.seed or 0) + reask})
             try:
@@ -232,6 +235,7 @@ class Gateway:
             except BackendError:
                 self.acct.errors += 1
                 self.acct.bump(purpose, "errors")
+                reason = "unavailable"
                 break
             latency += resp.latency_s
             try:
@@ -251,7 +255,7 @@ class Gateway:
             return GatewayResult(value, "backend", latency, resp.text)
         self.acct.fallbacks += 1
         self.acct.bump(purpose, "fallbacks")
-        return GatewayResult(fallback, "fallback", latency, None)
+        return GatewayResult(fallback, "fallback", latency, None, reason)
 
     def close(self) -> None:
         self.backend.close()

@@ -12,7 +12,12 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from rl_lab.llm.backends.base import BackendError, ChatRequest, ChatResponse
+from rl_lab.llm.backends.base import (
+    BackendError,
+    ChatRequest,
+    ChatResponse,
+    retry_after_seconds,
+)
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 UNSUPPORTED_SCHEMA_KEYS = ("maxLength", "minLength", "minItems", "maxItems", "minimum", "maximum")
@@ -62,8 +67,8 @@ class AnthropicBackend:
                 timeout=timeout_s,
             )
         except anthropic.RateLimitError as exc:
-            retry_after = exc.response.headers.get("retry-after")
-            raise BackendError(str(exc), True, float(retry_after) if retry_after else None) from exc
+            retry_after = retry_after_seconds(exc.response.headers.get("retry-after"))
+            raise BackendError(str(exc), True, retry_after) from exc
         except anthropic.APITimeoutError as exc:
             raise BackendError(f"timeout: {exc}", True) from exc
         except anthropic.APIConnectionError as exc:
