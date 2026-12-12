@@ -44,7 +44,7 @@ export function routeStrip(method: string, entry: EnvDemo | undefined, env: Door
       : `${Math.round(view.p * 100)}% of the teacher's samples chose this plan · ${view.options} distinct plan${view.options === 1 ? "" : "s"}`;
   const notices =
     method === "teacher_llm_reflexion"
-      ? `<div class="notices" data-notices><h4>Service notices: lessons in the planner's memory</h4><ol data-lessons></ol></div>`
+      ? `<div class="notices" data-notices><h3 class="notices-title">Service notices: lessons in the planner's memory</h3><ol data-lessons></ol></div>`
       : "";
   return (
     `<section class="route" data-route-for="${method}" data-line="${method}" aria-label="${esc(m?.label ?? method)}: teacher's plan">` +
