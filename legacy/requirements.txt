@@ -8,7 +8,7 @@ minigrid>=2.3.0
 numpy>=1.26.0
 
 # ── Training utilities ────────────────────────────────────────────────────────
-tensorboard>=2.16.0     # logging + live_dashboard TensorBoard reader
+tensorboard>=2.22.0     # logging + live_dashboard TensorBoard reader
 opencv-python>=4.9.0    # episode video recording
 
 # ── Visualization & dashboard ─────────────────────────────────────────────────
