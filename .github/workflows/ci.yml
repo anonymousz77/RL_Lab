@@ -40,7 +40,13 @@ jobs:
           uv run rl-lab sweep configs/sweeps/smoke.yaml --workers 2
           uv run rl-lab sweep configs/sweeps/smoke.yaml --status
       - name: Dependency audit
-        run: uv run pip-audit --strict --progress-spinner off
+        # Audit the exact locked set. The Linux torch wheel carries a local "+cpu"
+        # tag that PyPI does not know, so the tag is dropped before the lookup.
+        run: |
+          uv export --frozen --no-hashes --no-emit-project --all-groups --all-extras \
+            --format requirements-txt | sed -E 's/\+cpu//' > "$RUNNER_TEMP/requirements-audit.txt"
+          uv run pip-audit --strict --progress-spinner off --disable-pip --no-deps \
+            -r "$RUNNER_TEMP/requirements-audit.txt"
 
   docker:
     name: docker build + smoke

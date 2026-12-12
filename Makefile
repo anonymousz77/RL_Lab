@@ -1,5 +1,5 @@
 # Common tasks. Requires uv (https://docs.astral.sh/uv/).
-.PHONY: install lint typecheck test test-all smoke sweep-main sweep-ablations report export paper site docker docker-smoke clean
+.PHONY: install lint typecheck test test-all audit smoke sweep-main sweep-ablations report export paper site docker docker-smoke clean
 
 PY := uv run
 
@@ -18,6 +18,12 @@ test:               ## fast test suite (what CI runs)
 
 test-all:           ## everything, including the live-Ollama tests
 	$(PY) pytest -q
+
+audit:              ## vulnerability audit of the exact locked dependency set
+	uv export --frozen --no-hashes --no-emit-project --all-groups --all-extras \
+	  --format requirements-txt | sed -E 's/\+cpu//' > .audit-requirements.txt
+	$(PY) pip-audit --strict --disable-pip --no-deps -r .audit-requirements.txt
+	rm -f .audit-requirements.txt
 
 smoke:              ## three methods x four tiny updates
 	$(PY) rl-lab sweep configs/sweeps/smoke.yaml --workers 2
