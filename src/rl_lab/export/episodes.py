@@ -107,31 +107,31 @@ def parity_fixtures(
 
 @torch.no_grad()
 def rollout(
-    model: ActorCritic, env_name: str, layout_seed: int, sample_seed: int
+    model: ActorCritic, env_name: str, layout_seed: int, sample_seed: int, greedy: bool = False
 ) -> dict[str, Any]:
-    """One student episode (teacher off), with the symbolic description at each step."""
+    """One student episode with the teacher off: the actions, the return and the outcome.
+
+    ``greedy`` takes the arg-max action (the site replays these and checks that the
+    browser's ONNX policy on the TypeScript environment reproduces them exactly).
+    """
     env = make_env(env_name)
     obs, _ = env.reset(seed=layout_seed)
     gen = torch.Generator().manual_seed(sample_seed)
-    with_colors = env_name == "colored"
-    actions, descriptions = [], []
+    actions: list[int] = []
     ret, outcome = 0.0, None
     for _ in range(variant(env_name).max_steps):
-        descriptions.append(describe(extract(obs["image"]), with_colors))
         logits, _ = model(torch.as_tensor(obs["image"][None]))
-        a = int(torch.multinomial(torch.softmax(logits, -1), 1, generator=gen).item())
+        if greedy:
+            a = int(torch.argmax(logits, -1).item())
+        else:
+            a = int(torch.multinomial(torch.softmax(logits, -1), 1, generator=gen).item())
         actions.append(a)
         obs, r, term, trunc, _ = env.step(a)
         ret += float(r)
         if term or trunc:
             outcome = classify(float(r), bool(term), bool(trunc)).name.lower()
             break
-    return {
-        "actions": actions,
-        "descriptions": descriptions,
-        "return": round(ret, 4),
-        "outcome": outcome,
-    }
+    return {"actions": actions, "return": round(ret, 4), "outcome": outcome}
 
 
 def teacher_trace(events_path: Path) -> dict[str, Any]:

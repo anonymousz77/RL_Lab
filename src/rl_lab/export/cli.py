@@ -70,7 +70,11 @@ def run_export(args: argparse.Namespace) -> int:
                         "seed": seed,
                         "layout": layout(env_obj),
                         "episodes": {
-                            m: rollout(model, env, seed, i) for m, model in models.items()
+                            m: {
+                                "sampled": rollout(model, env, seed, i),
+                                "greedy": rollout(model, env, seed, i, greedy=True),
+                            }
+                            for m, model in models.items()
                         },
                     }
                 )
@@ -81,7 +85,7 @@ def run_export(args: argparse.Namespace) -> int:
             }
         manifest["envs"][env] = env_entry
     (out / "episodes.json").write_text(json.dumps(manifest), encoding="utf-8")
-    fixtures = parity_fixtures(sorted(set(registry["env"])), episodes=4, steps=160)
+    fixtures = parity_fixtures(sorted(set(registry["env"])), episodes=6, steps=200)
     fixture_path = Path("site/tests/fixtures/parity.json")
     fixture_path.parent.mkdir(parents=True, exist_ok=True)
     fixture_path.write_text(json.dumps(fixtures), encoding="utf-8")

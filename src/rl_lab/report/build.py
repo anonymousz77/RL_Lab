@@ -10,6 +10,7 @@ import pandas as pd
 
 from rl_lab.report import figures, tables
 from rl_lab.report.collect import build_registry, collect_runs
+from rl_lab.report.site import site_summary
 from rl_lab.report.stats import bootstrap_ci_matrix
 from rl_lab.runner.registry import runs_root
 
@@ -89,3 +90,6 @@ def write_site_data(
     ]
     present = [c for c in cols if c in registry.columns]
     (out / "runs.json").write_text(registry[present].to_json(orient="records"), encoding="utf-8")
+    (out / "summary.json").write_text(
+        json.dumps(site_summary(registry), indent=1), encoding="utf-8"
+    )
