@@ -1,6 +1,6 @@
 [project]
 name = "rl-lab"
-version = "0.1.0"
+version = "1.0.0"
 description = "LLM-guided exploration for sparse-reward RL on MiniGrid DoorKey: PPO with an LLM4Teach-style teacher and a Reflexion plug-in."
 readme = "README.md"
 requires-python = ">=3.11"

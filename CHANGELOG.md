@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
+First release: the complete study, its raw outputs, the technical report and the research
+site at https://rllab.vercel.app.
+
 ### Added
 - `rl_lab` package (src layout, typed, mypy strict) with the `rl-lab` CLI:
   `train`, `eval`, `sweep`, `report`, `export`.
@@ -38,11 +43,23 @@ All notable changes to this project are documented here. The format follows
   diagram, results and ablation tables and the PDF; Playwright and Lighthouse checks in CI.
 - Tests that the committed runs are exactly the runs the sweep files define, with matching
   configurations.
+- Site findings section: six findings, each with the numbers it rests on and a link to the
+  committed file they come from. Page numbers are read from `results/paper/numbers.json`,
+  the same values the PDF prints, and a missing value fails the build.
+- `site/DESIGN.md` (the site's design system), `robots.txt` and `sitemap.xml` for the
+  canonical origin.
 
 ### Fixed
 - Table captions are LaTeX-escaped ("95%" no longer comments out the rest of the line).
 - Figures are byte-stable across report runs (no embedded dates, fixed SVG id salt).
+- Report text files are written with LF line endings on every platform.
+- The baselines sweep file pins the PPO settings its runs used (lr 2.5e-4, 4 minibatches),
+  so it reproduces the committed runs.
 
 ### Changed
 - The original PPO-only baseline moved unchanged to `legacy/`.
 - Shared PPO recipe is the torch-ac / rl-starter-files MiniGrid default (ADR-0011).
+- Dependabot no longer proposes updates to the frozen `legacy/requirements.txt`.
+
+[Unreleased]: https://github.com/anonymousz77/RL_Lab/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/anonymousz77/RL_Lab/releases/tag/v1.0.0
