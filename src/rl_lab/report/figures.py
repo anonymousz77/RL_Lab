@@ -87,13 +87,25 @@ def _style_axes(ax: Any, theme: Theme) -> None:
     ax.title.set_color(theme.text)
 
 
+# Byte-stable output: no creation dates, and SVG element ids from a fixed salt, so the
+# figures only change in git when the results do.
+matplotlib.rcParams["svg.hashsalt"] = "rl-lab"
+STABLE: dict[str, dict[str, Any]] = {
+    "png": {"Software": None},
+    "svg": {"Date": None},
+    "pdf": {"CreationDate": None},
+}
+
+
 def _save(fig: Any, out: Path, stem: str, theme: Theme) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     suffix = "" if theme.name == "light" else "-dark"
     paths = []
     for ext in ("png", "svg") + (("pdf",) if theme.name == "light" else ()):
         p = out / f"{stem}{suffix}.{ext}"
-        fig.savefig(p, dpi=200, facecolor=theme.surface, bbox_inches="tight")
+        fig.savefig(
+            p, dpi=200, facecolor=theme.surface, bbox_inches="tight", metadata=STABLE[ext]
+        )
         paths.append(p)
     plt.close(fig)
     return paths
