@@ -1,0 +1,92 @@
+[
+ {
+  "Variant": "teacher_llm-cache-off",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.11 [0.07, 0.18]",
+  "LLM requests / 1k steps": 0.072,
+  "Backend calls / 1k steps": 0.072,
+  "Wall-clock / run (min)": 6.6
+ },
+ {
+  "Variant": "teacher_llm-qwen-1.5b",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.34 [0.24, 0.41]",
+  "LLM requests / 1k steps": 0.072,
+  "Backend calls / 1k steps": 0.014,
+  "Wall-clock / run (min)": 5.6
+ },
+ {
+  "Variant": "teacher_llm-qwen-3b",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.29 [0.25, 0.34]",
+  "LLM requests / 1k steps": 0.072,
+  "Backend calls / 1k steps": 0.014,
+  "Wall-clock / run (min)": 5.6
+ },
+ {
+  "Variant": "teacher_llm-sched-adaptive",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.08 [0.05, 0.15]",
+  "LLM requests / 1k steps": 0.072,
+  "Backend calls / 1k steps": 0.0,
+  "Wall-clock / run (min)": 4.9
+ },
+ {
+  "Variant": "teacher_llm-sched-constant",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.13 [0.10, 0.16]",
+  "LLM requests / 1k steps": 0.072,
+  "Backend calls / 1k steps": 0.0,
+  "Wall-clock / run (min)": 5.4
+ },
+ {
+  "Variant": "teacher_llm-sched-exponential",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.05 [0.02, 0.08]",
+  "LLM requests / 1k steps": 0.072,
+  "Backend calls / 1k steps": 0.0,
+  "Wall-clock / run (min)": 4.8
+ },
+ {
+  "Variant": "teacher_llm_reflexion-memory-1",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.11 [0.03, 0.19]",
+  "LLM requests / 1k steps": 3.342,
+  "Backend calls / 1k steps": 3.049,
+  "Wall-clock / run (min)": 67.1
+ },
+ {
+  "Variant": "teacher_llm_reflexion-memory-8",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.08 [0.04, 0.12]",
+  "LLM requests / 1k steps": 1.238,
+  "Backend calls / 1k steps": 0.88,
+  "Wall-clock / run (min)": 22.7
+ },
+ {
+  "Variant": "teacher_llm_reflexion-qwen-1.5b",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.19 [0.07, 0.27]",
+  "LLM requests / 1k steps": 0.331,
+  "Backend calls / 1k steps": 0.239,
+  "Wall-clock / run (min)": 8.5
+ },
+ {
+  "Variant": "teacher_llm_reflexion-qwen-3b",
+  "Envs": "colored",
+  "Seeds": 5,
+  "Final success (IQM [95% CI])": "0.35 [0.32, 0.40]",
+  "LLM requests / 1k steps": 0.67,
+  "Backend calls / 1k steps": 0.584,
+  "Wall-clock / run (min)": 15.0
+ }
+]

@@ -1,0 +1,110 @@
+[
+ {
+  "Method": "LLM teacher + Reflexion",
+  "Threshold": "50%",
+  "SimpleDoorKey 5-10": "0.12M (5/5)",
+  "LavaDoorKey 5-10": "0.29M (5/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "0.12M (5/5)",
+  "DoorKey 12-14": "0.27M (5/5)"
+ },
+ {
+  "Method": "LLM teacher + Reflexion",
+  "Threshold": "80%",
+  "SimpleDoorKey 5-10": "0.16M (5/5)",
+  "LavaDoorKey 5-10": "0.41M (3/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "0.12M (5/5)",
+  "DoorKey 12-14": "0.33M (5/5)"
+ },
+ {
+  "Method": "LLM teacher",
+  "Threshold": "50%",
+  "SimpleDoorKey 5-10": "0.14M (5/5)",
+  "LavaDoorKey 5-10": "0.31M (5/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "0.12M (5/5)",
+  "DoorKey 12-14": "0.25M (5/5)"
+ },
+ {
+  "Method": "LLM teacher",
+  "Threshold": "80%",
+  "SimpleDoorKey 5-10": "0.16M (5/5)",
+  "LavaDoorKey 5-10": "0.39M (3/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "0.12M (5/5)",
+  "DoorKey 12-14": "0.41M (5/5)"
+ },
+ {
+  "Method": "Oracle teacher",
+  "Threshold": "50%",
+  "SimpleDoorKey 5-10": "0.14M (5/5)",
+  "LavaDoorKey 5-10": "0.31M (5/5)",
+  "ColoredDoorKey 5-10": "0.25M (5/5)",
+  "DoorKey 8x8": "0.12M (5/5)",
+  "DoorKey 12-14": "0.25M (5/5)"
+ },
+ {
+  "Method": "Oracle teacher",
+  "Threshold": "80%",
+  "SimpleDoorKey 5-10": "0.16M (5/5)",
+  "LavaDoorKey 5-10": "0.39M (3/5)",
+  "ColoredDoorKey 5-10": "0.37M (5/5)",
+  "DoorKey 8x8": "0.12M (5/5)",
+  "DoorKey 12-14": "0.41M (5/5)"
+ },
+ {
+  "Method": "PPO + RND",
+  "Threshold": "50%",
+  "SimpleDoorKey 5-10": "not reached (0/5)",
+  "LavaDoorKey 5-10": "not reached (0/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "not reached (0/5)",
+  "DoorKey 12-14": "not reached (0/5)"
+ },
+ {
+  "Method": "PPO + RND",
+  "Threshold": "80%",
+  "SimpleDoorKey 5-10": "not reached (0/5)",
+  "LavaDoorKey 5-10": "not reached (0/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "not reached (0/5)",
+  "DoorKey 12-14": "not reached (0/5)"
+ },
+ {
+  "Method": "PPO + count bonus",
+  "Threshold": "50%",
+  "SimpleDoorKey 5-10": "not reached (0/5)",
+  "LavaDoorKey 5-10": "not reached (0/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "not reached (0/5)",
+  "DoorKey 12-14": "not reached (0/5)"
+ },
+ {
+  "Method": "PPO + count bonus",
+  "Threshold": "80%",
+  "SimpleDoorKey 5-10": "not reached (0/5)",
+  "LavaDoorKey 5-10": "not reached (0/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "not reached (0/5)",
+  "DoorKey 12-14": "not reached (0/5)"
+ },
+ {
+  "Method": "PPO",
+  "Threshold": "50%",
+  "SimpleDoorKey 5-10": "not reached (0/5)",
+  "LavaDoorKey 5-10": "not reached (0/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "not reached (0/5)",
+  "DoorKey 12-14": "not reached (0/5)"
+ },
+ {
+  "Method": "PPO",
+  "Threshold": "80%",
+  "SimpleDoorKey 5-10": "not reached (0/5)",
+  "LavaDoorKey 5-10": "not reached (0/5)",
+  "ColoredDoorKey 5-10": "not reached (0/5)",
+  "DoorKey 8x8": "not reached (0/5)",
+  "DoorKey 12-14": "not reached (0/5)"
+ }
+]

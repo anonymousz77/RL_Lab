@@ -1,0 +1,12 @@
+\begin{tabular}{llcr}
+\toprule
+$X$ & $Y$ & $P(X > Y)$ & Tasks \\
+\midrule
+LLM teacher & PPO & \cell{0.98}{0.94}{1.00} & 5 \\
+LLM teacher & PPO + RND & \cell{0.98}{0.94}{1.00} & 5 \\
+LLM teacher + Reflexion & LLM teacher & \cell{0.56}{0.39}{0.72} & 5 \\
+Oracle teacher & LLM teacher & \cell{0.60}{0.46}{0.73} & 5 \\
+PPO + RND & PPO & \cell{0.75}{0.65}{0.84} & 5 \\
+PPO + count & PPO & \cell{0.87}{0.79}{0.93} & 5 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,37 @@
+[
+ {
+  "Env": "SimpleDoorKey 5-10",
+  "Env steps": 1280000,
+  "Final train success": 0.0,
+  "Final eval success": 0.0,
+  "Seeds": 1
+ },
+ {
+  "Env": "LavaDoorKey 5-10",
+  "Env steps": 300800,
+  "Final train success": 0.0,
+  "Final eval success": 0.0,
+  "Seeds": 1
+ },
+ {
+  "Env": "ColoredDoorKey 5-10",
+  "Env steps": 300800,
+  "Final train success": 0.0,
+  "Final eval success": 0.0,
+  "Seeds": 1
+ },
+ {
+  "Env": "DoorKey 8x8",
+  "Env steps": 300800,
+  "Final train success": 0.0,
+  "Final eval success": 0.0,
+  "Seeds": 1
+ },
+ {
+  "Env": "DoorKey 12-14",
+  "Env steps": 1960000,
+  "Final train success": 0.0,
+  "Final eval success": 0.0,
+  "Seeds": 1
+ }
+]

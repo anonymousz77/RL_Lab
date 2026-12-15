@@ -1,0 +1,13 @@
+\begin{table}
+\caption{Baselines with the legacy learning rate 2.5e-4 (IQM [95\% CI], 5 seeds).}
+\label{tab:sensitivity_lr}
+\begin{tabular}{llllll}
+\toprule
+Method & SimpleDoorKey 5-10 & LavaDoorKey 5-10 & ColoredDoorKey 5-10 & DoorKey 8x8 & DoorKey 12-14 \\
+\midrule
+PPO + RND (lr 2.5e-4) & 0.05 [0.01, 0.09] & 0.01 [0.00, 0.02] & 0.04 [0.00, 0.06] & 0.00 [0.00, 0.02] & 0.00 [0.00, 0.00] \\
+PPO + count bonus (lr 2.5e-4) & 0.07 [0.04, 0.09] & 0.01 [0.01, 0.02] & 0.04 [0.03, 0.05] & 0.04 [0.02, 0.06] & 0.00 [0.00, 0.00] \\
+PPO (lr 2.5e-4) & 0.01 [0.00, 0.07] & 0.01 [0.00, 0.01] & 0.01 [0.00, 0.02] & 0.00 [0.00, 0.00] & 0.00 [0.00, 0.00] \\
+\bottomrule
+\end{tabular}
+\end{table}
