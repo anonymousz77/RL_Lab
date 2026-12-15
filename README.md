@@ -159,6 +159,11 @@ define and that its stored configuration hashes to what the sweep file produces 
 commit. The 275 runs add up to 58 hours of training time on one laptop (i7-13620H,
 RTX 4060 Laptop GPU, 16 GB RAM), several runs at a time.
 
+Each run's manifest records the commit it was trained with. Those commits are tagged
+`runs/main-76c62c4`, `runs/main-815e698`, `runs/main-b35b766` (main sweep; the first also
+trained every ablation) and `runs/baselines-3482093`, so the exact training code stays
+reachable.
+
 ## Repository layout
 
 | Path | What |
