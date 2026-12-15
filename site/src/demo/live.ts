@@ -13,10 +13,16 @@ const sessions = new Map<string, Promise<Session>>();
 
 function loadOrt(): Promise<Ort> {
   // The bundler emits the WebAssembly runtime as a hashed same-origin asset (see the CSP).
-  ortModule ??= import("onnxruntime-web/wasm").then((ort) => {
-    ort.env.wasm.numThreads = 1;
-    return ort;
-  });
+  ortModule ??= import("onnxruntime-web/wasm").then(
+    (ort) => {
+      ort.env.wasm.numThreads = 1;
+      return ort;
+    },
+    (err: unknown) => {
+      ortModule = null; // a failed load is retried on the next attempt, not cached
+      throw err;
+    },
+  );
   return ortModule;
 }
 
@@ -25,6 +31,8 @@ function session(ort: Ort, file: string): Promise<Session> {
   if (!s) {
     s = ort.InferenceSession.create(`/data/${file}`, { executionProviders: ["wasm"] });
     sessions.set(file, s);
+    // A failed fetch or compile is retried on the next attempt, not cached.
+    s.catch(() => sessions.delete(file));
   }
   return s;
 }
@@ -106,11 +114,12 @@ export function initLive(player: DemoPlayer, manifest: DemoManifest): void {
     if (!entry || !lay) return;
     status!.textContent = "Loading ONNX Runtime and the policies…";
     button!.disabled = true;
+    let failure: string | null = null;
+    const actions: LiveActions = {};
+    const notes: string[] = [];
     try {
       const ort = await loadOrt();
       const rng = mulberry32(lay.seed * 1009 + ++draws);
-      const actions: LiveActions = {};
-      const notes: string[] = [];
       for (const m of DEMO_METHODS) {
         const model = entry.models[m];
         if (!model) continue;
@@ -123,7 +132,16 @@ export function initLive(player: DemoPlayer, manifest: DemoManifest): void {
           notes.push(d === -1 ? `${name} ${rec.length} of ${rec.length}` : `${name} differs from step ${d + 1}`);
         }
       }
-      if (mine !== generation || !on) return;
+    } catch (err) {
+      failure = err instanceof Error ? err.message : String(err);
+    }
+    // A newer run, or switching live mode off, owns the controls and the status from here on.
+    if (mine !== generation) return;
+    if (failure !== null) {
+      on = false;
+      player.setLive(null);
+      status!.textContent = `Live mode could not start (${failure}). The recorded episodes are still shown.`;
+    } else if (on) {
       player.setLive(actions);
       status!.textContent = "";
       const lead = document.createElement("strong");
@@ -134,15 +152,10 @@ export function initLive(player: DemoPlayer, manifest: DemoManifest): void {
           ? `the policies are acting in this browser. Actions match the recorded Python episodes: ${notes.join(", ")}.`
           : "a fresh sample from each policy in this browser, so it differs from the recorded sample.",
       );
-    } catch (err) {
-      on = false;
-      player.setLive(null);
-      status!.textContent = `Live mode could not start (${err instanceof Error ? err.message : String(err)}). The recorded episodes are still shown.`;
-    } finally {
-      button!.disabled = false;
-      button!.textContent = on ? "Back to the recorded episodes" : "Run the policies live in this browser";
-      again!.hidden = !(on && sel.mode === "sampled");
     }
+    button!.disabled = false;
+    button!.textContent = on ? "Back to the recorded episodes" : "Run the policies live in this browser";
+    again!.hidden = !(on && sel.mode === "sampled");
   }
 
   button.addEventListener("click", () => {
@@ -151,6 +164,7 @@ export function initLive(player: DemoPlayer, manifest: DemoManifest): void {
       generation++;
       player.setLive(null);
       status.textContent = recordedText;
+      button.disabled = false;
       button.textContent = "Run the policies live in this browser";
       again.hidden = true;
       return;
@@ -165,4 +179,5 @@ export function initLive(player: DemoPlayer, manifest: DemoManifest): void {
     if (on) void run(sel);
     else status.textContent = recordedText;
   };
+  button.disabled = false; // usable only now that its handler exists
 }

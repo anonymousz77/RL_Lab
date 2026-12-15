@@ -42,6 +42,8 @@ export class DemoPlayer {
   private replays = new Map<string, Replay>();
   private live: LiveActions | null = null;
   private urlTimer: number | null = null;
+  /** The address bar follows the demo only once the reader drives it, or arrived with a demo link. */
+  private urlFollows = false;
   private readonly log: TrainingLog | null;
   /** Called after the task, layout or policy changes (live mode recomputes its episodes). */
   onSelection: ((sel: Selection) => void) | null = null;
@@ -57,6 +59,7 @@ export class DemoPlayer {
     const layout = Math.min(layouts - 1, Math.max(0, Number(q.get("layout") ?? "1") - 1 || 0));
     const mode: Mode = q.get("policy") === "sampled" ? "sampled" : "greedy";
     this.sel = { task, layout, mode };
+    this.urlFollows = q.has("task") || q.has("step");
     const logEl = root.querySelector<HTMLElement>("[data-log]");
     this.log = logEl ? new TrainingLog(logEl) : null;
     this.build();
@@ -99,8 +102,9 @@ export class DemoPlayer {
     if (select) select.value = this.sel.task;
     for (const b of this.root.querySelectorAll<HTMLButtonElement>("[data-mode]"))
       b.setAttribute("aria-checked", String(b.dataset["mode"] === this.sel.mode));
+    // Only the replay's own controls; live mode enables its buttons once its handlers exist.
     for (const el of this.root.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>(
-      "button, input, select",
+      "[data-task-select], [data-layout], [data-mode], [data-play], [data-back], [data-fwd], [data-scrub]",
     ))
       el.disabled = false;
   }
@@ -126,6 +130,7 @@ export class DemoPlayer {
   }
 
   select(change: Partial<Selection>): void {
+    this.urlFollows = true;
     const taskChanged = change.task !== undefined && change.task !== this.sel.task;
     this.sel = { ...this.sel, ...change };
     if (taskChanged) {
@@ -160,10 +165,21 @@ export class DemoPlayer {
         next?.click();
       });
     });
-    this.q<HTMLButtonElement>("[data-play]")?.addEventListener("click", () => (this.timer === null ? this.play() : this.pause()));
-    this.q<HTMLButtonElement>("[data-back]")?.addEventListener("click", () => this.go(this.t - 1));
-    this.q<HTMLButtonElement>("[data-fwd]")?.addEventListener("click", () => this.go(this.t + 1));
+    this.q<HTMLButtonElement>("[data-play]")?.addEventListener("click", () => {
+      this.urlFollows = true;
+      if (this.timer === null) this.play();
+      else this.pause();
+    });
+    this.q<HTMLButtonElement>("[data-back]")?.addEventListener("click", () => {
+      this.urlFollows = true;
+      this.go(this.t - 1);
+    });
+    this.q<HTMLButtonElement>("[data-fwd]")?.addEventListener("click", () => {
+      this.urlFollows = true;
+      this.go(this.t + 1);
+    });
     this.q<HTMLInputElement>("[data-scrub]")?.addEventListener("input", (e) => {
+      this.urlFollows = true;
       this.pause();
       this.go(Number((e.target as HTMLInputElement).value));
     });
@@ -340,6 +356,7 @@ export class DemoPlayer {
   }
 
   private writeUrl(): void {
+    if (!this.urlFollows) return;
     if (this.urlTimer !== null) window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       const q = new URLSearchParams(location.search);

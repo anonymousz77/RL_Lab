@@ -59,6 +59,9 @@ test("demo plays, scrubs, and restores its position from the URL", async ({ page
   await demo.scrollIntoViewIfNeeded();
   const play = page.locator("[data-play]");
   await expect(play).toBeEnabled();
+  // Merely passing the demo leaves the address alone, so a reload or shared link keeps its anchor.
+  await page.waitForTimeout(400);
+  expect(new URL(page.url()).search).toBe("");
   const clock = page.locator("[data-clock]");
   await play.click();
   await expect(clock).not.toHaveText(/^0 \//, { timeout: 5_000 });
