@@ -61,6 +61,8 @@ export interface EnvDemo {
 }
 
 export interface DemoManifest {
+  /** Exporter schema version (rl_lab.export.cli.MANIFEST_VERSION). */
+  version?: number;
   envs: Record<string, EnvDemo>;
 }
 

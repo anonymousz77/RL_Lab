@@ -11,7 +11,7 @@ import onnx
 import pandas as pd
 
 from rl_lab.envs import make_env
-from rl_lab.export.cli import run_export
+from rl_lab.export.cli import MANIFEST_VERSION, run_export
 from rl_lab.export.episodes import layout, parity_fixtures, rollout
 from rl_lab.export.onnx import export_onnx, load_actor_critic
 from rl_lab.train.trainer import Trainer
@@ -97,3 +97,21 @@ def test_export_parts_update_one_manifest(tmp_path: Path) -> None:
     assert len(entry["layouts"]) == 2
     assert set(entry["layouts"][0]["episodes"]["ppo"]) == {"greedy", "sampled"}
     assert (tmp_path / "parity.json").exists()
+
+    # Tasks the results no longer cover are dropped from a current manifest...
+    current = json.loads((out / "episodes.json").read_text())
+    current["envs"]["lava"] = entry
+    (out / "episodes.json").write_text(json.dumps(current))
+    export("onnx")
+    manifest = json.loads((out / "episodes.json").read_text())
+    assert manifest["version"] == MANIFEST_VERSION
+    assert set(manifest["envs"]) == {"simple"}
+    assert len(manifest["envs"]["simple"]["layouts"]) == 2
+
+    # ...and a manifest from another exporter version is not reused at all.
+    old = {"envs": {"simple": {**entry, "layouts": [{"episodes": {"ppo": {"actions": [0]}}}]}}}
+    (out / "episodes.json").write_text(json.dumps(old))
+    export("onnx")
+    manifest = json.loads((out / "episodes.json").read_text())
+    assert manifest["version"] == MANIFEST_VERSION
+    assert manifest["envs"]["simple"]["layouts"] == []

@@ -17,6 +17,9 @@ from rl_lab.export.onnx import export_onnx, load_actor_critic
 from rl_lab.runner.registry import runs_root
 
 SITE_METHODS = ("ppo", "teacher_llm", "teacher_llm_reflexion", "teacher_oracle")
+# Bumped whenever the shape of episodes.json changes; a manifest of another version is not reused.
+# 2: per-method {"greedy", "sampled"} episodes and teacher traces.
+MANIFEST_VERSION = 2
 
 
 def _check_obs(env_name: str, n: int = 64) -> np.ndarray:
@@ -51,13 +54,17 @@ def run_export(args: argparse.Namespace) -> int:
     registry = pd.read_parquet(results / "registry.parquet")
     # "onnx" and "episodes" update their own parts of one manifest, so either can be rerun alone.
     manifest_path = out / "episodes.json"
-    manifest: dict[str, Any] = {"envs": {}}
+    manifest: dict[str, Any] = {"version": MANIFEST_VERSION, "envs": {}}
     if manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if previous.get("version") == MANIFEST_VERSION:
+            manifest = previous
+    exported: set[str] = set()
     for env in sorted(set(registry["env"])):
         chosen = pick_runs(registry, env)
         if not chosen:
             continue
+        exported.add(env)
         env_entry: dict[str, Any] = manifest["envs"].get(env, {})
         if env_entry.get("runs") != chosen:
             env_entry = {}  # a different run was picked: nothing recorded for the old one applies
@@ -96,6 +103,8 @@ def run_export(args: argparse.Namespace) -> int:
                 if m.startswith("teacher_llm")
             }
         manifest["envs"][env] = env_entry
+    # Tasks the results no longer cover keep no demo entry.
+    manifest["envs"] = {k: v for k, v in manifest["envs"].items() if k in exported}
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     fixtures = parity_fixtures(list(VARIANTS), episodes=6, steps=200)
     fixture_path = Path(args.fixtures)
