@@ -419,6 +419,36 @@ def write_paper(
         headings=headings,
     )
 
+    # Ranges quoted in the prose.
+    for m in LLM_METHODS:
+        vals = [
+            c["llm_calls_per_1k"]
+            for (cm, _), c in cost.items()
+            if cm == m and _ok(c.get("llm_calls_per_1k"))
+        ]
+        if vals:
+            nums.set("callsrange", m, "min", f"{min(vals):.2f}")
+            nums.set("callsrange", m, "max", f"{max(vals):.2f}")
+    ratios = [
+        cost[("teacher_llm_reflexion", e)]["llm_calls_per_1k"]
+        / cost[("teacher_llm", e)]["llm_calls_per_1k"]
+        for e in envs
+        if ("teacher_llm_reflexion", e) in cost
+        and ("teacher_llm", e) in cost
+        and _ok(cost[("teacher_llm_reflexion", e)].get("llm_calls_per_1k"))
+        and cost[("teacher_llm", e)].get("llm_calls_per_1k")
+    ]
+    if ratios:
+        nums.set("ratio", "reflexion", "min", f"{min(ratios):.0f}")
+        nums.set("ratio", "reflexion", "max", f"{max(ratios):.0f}")
+    base = [
+        fc["iqm"]
+        for (m, e), fc in final.items()
+        if m in ("ppo", "ppo_count", "ppo_rnd") and e != "all" and _ok(fc.get("iqm"))
+    ]
+    if base:
+        nums.set("max", "baselines", "iqm", f2(max(base)))
+
     # Wall-clock minutes per run.
     rows = []
     for m in methods:
