@@ -130,7 +130,7 @@ def wall_clock(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
         df,
         out,
         "wall_clock",
-        "Mean wall-clock minutes per run. Runs shared one laptop RTX 4060 with one to four concurrent runs and the language model, so wall-clock is indicative, not a controlled timing.",
+        "Mean wall-clock minutes per run. Runs shared one laptop RTX 4060 with other runs (up to five at once in the main sweep) and the language model, so wall-clock is indicative, not a controlled timing.",
     )
     return df
 

@@ -36,6 +36,18 @@
 \expandafter\def\csname rl@ablcalls@teacher_llm_reflexion-qwen-1.5b@colored\endcsname{0.33}
 \expandafter\def\csname rl@ablcalls@teacher_llm_reflexion-qwen-3b@colored\endcsname{0.67}
 \expandafter\def\csname rl@ablcalls@teacher_llm_reflexion-reference@colored\endcsname{2.11}
+\expandafter\def\csname rl@abliqm@teacher_llm-cache-off@colored\endcsname{0.11}
+\expandafter\def\csname rl@abliqm@teacher_llm-qwen-1.5b@colored\endcsname{0.34}
+\expandafter\def\csname rl@abliqm@teacher_llm-qwen-3b@colored\endcsname{0.29}
+\expandafter\def\csname rl@abliqm@teacher_llm-reference@colored\endcsname{0.10}
+\expandafter\def\csname rl@abliqm@teacher_llm-sched-adaptive@colored\endcsname{0.08}
+\expandafter\def\csname rl@abliqm@teacher_llm-sched-constant@colored\endcsname{0.13}
+\expandafter\def\csname rl@abliqm@teacher_llm-sched-exponential@colored\endcsname{0.05}
+\expandafter\def\csname rl@abliqm@teacher_llm_reflexion-memory-1@colored\endcsname{0.11}
+\expandafter\def\csname rl@abliqm@teacher_llm_reflexion-memory-8@colored\endcsname{0.08}
+\expandafter\def\csname rl@abliqm@teacher_llm_reflexion-qwen-1.5b@colored\endcsname{0.19}
+\expandafter\def\csname rl@abliqm@teacher_llm_reflexion-qwen-3b@colored\endcsname{0.35}
+\expandafter\def\csname rl@abliqm@teacher_llm_reflexion-reference@colored\endcsname{0.11}
 \expandafter\def\csname rl@alltokens@teacher_llm@12-14\endcsname{3}
 \expandafter\def\csname rl@alltokens@teacher_llm@8x8\endcsname{6}
 \expandafter\def\csname rl@alltokens@teacher_llm@colored\endcsname{20}
@@ -76,11 +88,21 @@
 \expandafter\def\csname rl@callsrange@teacher_llm_reflexion@max\endcsname{2.11}
 \expandafter\def\csname rl@callsrange@teacher_llm_reflexion@min\endcsname{0.42}
 \expandafter\def\csname rl@colour@teacher_llm@final\endcsname{0.10 [0.05, 0.15]}
+\expandafter\def\csname rl@colour@teacher_llm-cache-off@final\endcsname{0.11 [0.07, 0.18]}
 \expandafter\def\csname rl@colour@teacher_llm-qwen-1.5b@final\endcsname{0.34 [0.24, 0.41]}
 \expandafter\def\csname rl@colour@teacher_llm-qwen-3b@final\endcsname{0.29 [0.25, 0.34]}
 \expandafter\def\csname rl@colour@teacher_llm_reflexion@final\endcsname{0.11 [0.05, 0.17]}
 \expandafter\def\csname rl@colour@teacher_llm_reflexion-qwen-1.5b@final\endcsname{0.19 [0.07, 0.27]}
 \expandafter\def\csname rl@colour@teacher_llm_reflexion-qwen-3b@final\endcsname{0.35 [0.32, 0.40]}
+\expandafter\def\csname rl@conc@ablations@max\endcsname{1}
+\expandafter\def\csname rl@conc@baselines@max\endcsname{8}
+\expandafter\def\csname rl@conc@main@max\endcsname{5}
+\expandafter\def\csname rl@conc@ppo@mean\endcsname{2.9}
+\expandafter\def\csname rl@conc@ppo_count@mean\endcsname{2.6}
+\expandafter\def\csname rl@conc@ppo_rnd@mean\endcsname{2.6}
+\expandafter\def\csname rl@conc@teacher_llm@mean\endcsname{2.8}
+\expandafter\def\csname rl@conc@teacher_llm_reflexion@mean\endcsname{1.2}
+\expandafter\def\csname rl@conc@teacher_oracle@mean\endcsname{3.4}
 \expandafter\def\csname rl@eff50@ppo@12-14\endcsname{never (0/5)}
 \expandafter\def\csname rl@eff50@ppo@8x8\endcsname{never (0/5)}
 \expandafter\def\csname rl@eff50@ppo@colored\endcsname{never (0/5)}
@@ -263,14 +285,53 @@
 \expandafter\def\csname rl@last@teacher_oracle@colored\endcsname{0.70}
 \expandafter\def\csname rl@last@teacher_oracle@lava\endcsname{0.61}
 \expandafter\def\csname rl@last@teacher_oracle@simple\endcsname{1.00}
+\expandafter\def\csname rl@lastplan@teacher_llm@all\endcsname{35k}
+\expandafter\def\csname rl@lava@ppo@12-14\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo@8x8\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo@colored\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo@lava\endcsname{8\%}
+\expandafter\def\csname rl@lava@ppo@simple\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo_count@12-14\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo_count@8x8\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo_count@colored\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo_count@lava\endcsname{16\%}
+\expandafter\def\csname rl@lava@ppo_count@simple\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo_rnd@12-14\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo_rnd@8x8\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo_rnd@colored\endcsname{0\%}
+\expandafter\def\csname rl@lava@ppo_rnd@lava\endcsname{20\%}
+\expandafter\def\csname rl@lava@ppo_rnd@simple\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_llm@12-14\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_llm@8x8\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_llm@colored\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_llm@lava\endcsname{7\%}
+\expandafter\def\csname rl@lava@teacher_llm@simple\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_llm_reflexion@12-14\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_llm_reflexion@8x8\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_llm_reflexion@colored\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_llm_reflexion@lava\endcsname{8\%}
+\expandafter\def\csname rl@lava@teacher_llm_reflexion@simple\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_oracle@12-14\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_oracle@8x8\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_oracle@colored\endcsname{0\%}
+\expandafter\def\csname rl@lava@teacher_oracle@lava\endcsname{7\%}
+\expandafter\def\csname rl@lava@teacher_oracle@simple\endcsname{0\%}
 \expandafter\def\csname rl@max@baselines@iqm\endcsname{0.04}
 \expandafter\def\csname rl@meta@abl@env\endcsname{ColoredDoorKey 5-10}
 \expandafter\def\csname rl@meta@abl@seeds\endcsname{5}
+\expandafter\def\csname rl@meta@dirty@n\endcsname{0}
 \expandafter\def\csname rl@meta@envs@n\endcsname{5}
+\expandafter\def\csname rl@meta@fallbacks@n\endcsname{0}
+\expandafter\def\csname rl@meta@hours@all\endcsname{58}
+\expandafter\def\csname rl@meta@invalid@n\endcsname{3}
 \expandafter\def\csname rl@meta@methods@n\endcsname{6}
+\expandafter\def\csname rl@meta@requests@n\endcsname{57{,}973}
 \expandafter\def\csname rl@meta@runs@ablations\endcsname{50}
+\expandafter\def\csname rl@meta@runs@all\endcsname{275}
 \expandafter\def\csname rl@meta@runs@main\endcsname{150}
 \expandafter\def\csname rl@meta@seeds@n\endcsname{5}
+\expandafter\def\csname rl@meta@shas@ablations\endcsname{\texttt{76c62c4}}
+\expandafter\def\csname rl@meta@shas@baselines\endcsname{\texttt{3482093}}
 \expandafter\def\csname rl@meta@shas@list\endcsname{\texttt{76c62c4}, \texttt{815e698}, \texttt{b35b766}}
 \expandafter\def\csname rl@n@ppo@12-14\endcsname{5}
 \expandafter\def\csname rl@n@ppo@8x8\endcsname{5}
@@ -420,6 +481,36 @@
 \expandafter\def\csname rl@sens@ppo_rnd@colored\endcsname{0.04 [0.00, 0.06]}
 \expandafter\def\csname rl@sens@ppo_rnd@lava\endcsname{0.01 [0.00, 0.02]}
 \expandafter\def\csname rl@sens@ppo_rnd@simple\endcsname{0.05 [0.01, 0.09]}
+\expandafter\def\csname rl@timeout@ppo@12-14\endcsname{100\%}
+\expandafter\def\csname rl@timeout@ppo@8x8\endcsname{100\%}
+\expandafter\def\csname rl@timeout@ppo@colored\endcsname{100\%}
+\expandafter\def\csname rl@timeout@ppo@lava\endcsname{92\%}
+\expandafter\def\csname rl@timeout@ppo@simple\endcsname{99\%}
+\expandafter\def\csname rl@timeout@ppo_count@12-14\endcsname{100\%}
+\expandafter\def\csname rl@timeout@ppo_count@8x8\endcsname{94\%}
+\expandafter\def\csname rl@timeout@ppo_count@colored\endcsname{98\%}
+\expandafter\def\csname rl@timeout@ppo_count@lava\endcsname{82\%}
+\expandafter\def\csname rl@timeout@ppo_count@simple\endcsname{96\%}
+\expandafter\def\csname rl@timeout@ppo_rnd@12-14\endcsname{100\%}
+\expandafter\def\csname rl@timeout@ppo_rnd@8x8\endcsname{100\%}
+\expandafter\def\csname rl@timeout@ppo_rnd@colored\endcsname{98\%}
+\expandafter\def\csname rl@timeout@ppo_rnd@lava\endcsname{78\%}
+\expandafter\def\csname rl@timeout@ppo_rnd@simple\endcsname{98\%}
+\expandafter\def\csname rl@timeout@teacher_llm@12-14\endcsname{44\%}
+\expandafter\def\csname rl@timeout@teacher_llm@8x8\endcsname{1\%}
+\expandafter\def\csname rl@timeout@teacher_llm@colored\endcsname{90\%}
+\expandafter\def\csname rl@timeout@teacher_llm@lava\endcsname{33\%}
+\expandafter\def\csname rl@timeout@teacher_llm@simple\endcsname{2\%}
+\expandafter\def\csname rl@timeout@teacher_llm_reflexion@12-14\endcsname{32\%}
+\expandafter\def\csname rl@timeout@teacher_llm_reflexion@8x8\endcsname{1\%}
+\expandafter\def\csname rl@timeout@teacher_llm_reflexion@colored\endcsname{89\%}
+\expandafter\def\csname rl@timeout@teacher_llm_reflexion@lava\endcsname{30\%}
+\expandafter\def\csname rl@timeout@teacher_llm_reflexion@simple\endcsname{2\%}
+\expandafter\def\csname rl@timeout@teacher_oracle@12-14\endcsname{44\%}
+\expandafter\def\csname rl@timeout@teacher_oracle@8x8\endcsname{1\%}
+\expandafter\def\csname rl@timeout@teacher_oracle@colored\endcsname{30\%}
+\expandafter\def\csname rl@timeout@teacher_oracle@lava\endcsname{33\%}
+\expandafter\def\csname rl@timeout@teacher_oracle@simple\endcsname{2\%}
 \expandafter\def\csname rl@tokens@teacher_llm@12-14\endcsname{0}
 \expandafter\def\csname rl@tokens@teacher_llm@8x8\endcsname{0}
 \expandafter\def\csname rl@tokens@teacher_llm@colored\endcsname{3}
@@ -465,6 +556,10 @@
 \expandafter\def\csname rl@wrongkey@teacher_llm@first\endcsname{0.46}
 \expandafter\def\csname rl@wrongkey@teacher_llm@last\endcsname{0.46}
 \expandafter\def\csname rl@wrongkey@teacher_llm@majority\endcsname{50\%}
+\expandafter\def\csname rl@wrongkey@teacher_llm-cache-off@all\endcsname{33\%}
+\expandafter\def\csname rl@wrongkey@teacher_llm-cache-off@first\endcsname{0.46}
+\expandafter\def\csname rl@wrongkey@teacher_llm-cache-off@last\endcsname{0.46}
+\expandafter\def\csname rl@wrongkey@teacher_llm-cache-off@majority\endcsname{50\%}
 \expandafter\def\csname rl@wrongkey@teacher_llm-qwen-1.5b@all\endcsname{17\%}
 \expandafter\def\csname rl@wrongkey@teacher_llm-qwen-1.5b@first\endcsname{0.42}
 \expandafter\def\csname rl@wrongkey@teacher_llm-qwen-1.5b@last\endcsname{0.42}

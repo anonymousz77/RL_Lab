@@ -215,8 +215,8 @@ export function wallClockTable(s: Summary): string {
     .join("");
   return scroller(
     "Wall-clock table",
-    `<table class="results"><caption>Mean wall-clock minutes per run. Runs shared one laptop GPU with one to four ` +
-      `other runs, so these are indicative, not controlled timings.</caption><thead><tr><th scope="col">Method</th>` +
+    `<table class="results"><caption>Mean wall-clock minutes per run. Runs shared one laptop GPU with up to four ` +
+      `other runs and the language model, so these are indicative, not controlled timings.</caption><thead><tr><th scope="col">Method</th>` +
       tasks.map((t) => `<th scope="col" class="r">${esc(t.label)}</th>`).join("") +
       `</tr></thead><tbody>${body}</tbody></table>`,
   );

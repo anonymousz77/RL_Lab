@@ -44,14 +44,14 @@ ENV_SHORT = {
 }
 # Ablation axes in reading order: (tag prefix or tag, what the row changes).
 ABLATION_ROWS: tuple[tuple[str, str, str], ...] = (
-    ("teacher_llm", "reference", "LLM teacher, as in the main runs"),
+    ("teacher_llm", "reference", "LLM teacher, main runs"),
     ("teacher_llm", "sched-exponential", "schedule: exponential decay"),
     ("teacher_llm", "sched-constant", "schedule: constant $\\lambda = 1$"),
     ("teacher_llm", "sched-adaptive", "schedule: adaptive (success-driven)"),
     ("teacher_llm", "qwen-3b", "model: Qwen2.5 3B"),
     ("teacher_llm", "qwen-1.5b", "model: Qwen2.5 1.5B"),
     ("teacher_llm", "cache-off", "response cache off"),
-    ("teacher_llm_reflexion", "reference", "LLM teacher + Reflexion, as in the main runs"),
+    ("teacher_llm_reflexion", "reference", "LLM teacher + Reflexion, main runs"),
     ("teacher_llm_reflexion", "memory-1", "memory: 1 lesson"),
     ("teacher_llm_reflexion", "memory-8", "memory: 8 lessons"),
     ("teacher_llm_reflexion", "qwen-3b", "model: Qwen2.5 3B"),
@@ -174,6 +174,7 @@ COLOUR_GROUPS = (
     ("teacher_llm", "Qwen2.5 7B"),
     ("teacher_llm-qwen-3b", "Qwen2.5 3B"),
     ("teacher_llm-qwen-1.5b", "Qwen2.5 1.5B"),
+    ("teacher_llm-cache-off", "Qwen2.5 7B, cache off"),
     ("teacher_llm_reflexion", "Qwen2.5 7B + Reflexion"),
     ("teacher_llm_reflexion-qwen-3b", "Qwen2.5 3B + Reflexion"),
     ("teacher_llm_reflexion-qwen-1.5b", "Qwen2.5 1.5B + Reflexion"),
@@ -304,6 +305,74 @@ def reflexion_numbers(nums: Numbers, registry: pd.DataFrame, runs: Path) -> None
     nums.set("refl", "colored", "stored", str(stored))
     nums.set("refl", "colored", "colour", str(colour))
     nums.set("refl", "colored", "match", str(match))
+
+
+def run_intervals(registry: pd.DataFrame, runs: Path) -> list[tuple[str, str, float, float]]:
+    """(sweep, method, start, end) in epoch seconds per run: the end is the manifest's last
+    update and the start that minus the run's own wall-clock, so a resumed run counts only
+    the time it was actually running."""
+    out = []
+    for run_id, sweep, method in zip(
+        registry["run_id"], registry["sweep"], registry["method"], strict=True
+    ):
+        path = runs / str(run_id) / "manifest.json"
+        if not path.exists():
+            continue
+        m = json.loads(path.read_text(encoding="utf-8"))
+        end = pd.Timestamp(m["updated_at"]).timestamp()
+        out.append((str(sweep), str(method), end - float(m["wall_clock_s"]), end))
+    return out
+
+
+def concurrency_numbers(nums: Numbers, registry: pd.DataFrame, runs: Path) -> None:
+    """How many runs shared the machine: the most at any moment per sweep, and the
+    time-averaged number (the run itself included) over each main method's runs."""
+    spans = run_intervals(registry, runs)
+    if not spans:
+        return
+
+    def running(t: float) -> int:
+        return sum(1 for _, _, a, b in spans if a <= t < b)
+
+    for sweep in sorted({s for s, _, _, _ in spans}):
+        starts = [a for s, _, a, _ in spans if s == sweep]
+        nums.set("conc", sweep, "max", str(max(running(t) for t in starts)))
+    by_method: dict[str, list[float]] = {}
+    for sweep, method, a, b in spans:
+        if sweep != MAIN_SWEEP or b <= a:
+            continue
+        overlap = sum(max(0.0, min(b, b2) - max(a, a2)) for _, _, a2, b2 in spans)
+        by_method.setdefault(method, []).append(overlap / (b - a))
+    for method, vals in by_method.items():
+        nums.set("conc", method, "mean", f"{sum(vals) / len(vals):.1f}")
+
+
+def failure_numbers(nums: Numbers, registry: pd.DataFrame, runs: Path) -> None:
+    """How the main runs' final teacher-off episodes failed (lava or time-out), mean over
+    seeds, and the last training step at which the LLM teacher asked its planner."""
+    main = registry[registry["sweep"] == MAIN_SWEEP]
+    for (method, env), group in main.groupby(["method", "env"]):
+        lava, timeout = [], []
+        for run_id in group["run_id"]:
+            path = runs / str(run_id) / "eval_final.json"
+            if path.exists():
+                ev = json.loads(path.read_text(encoding="utf-8"))["stochastic"]
+                lava.append(float(ev.get("lava", 0.0)))
+                timeout.append(float(ev.get("timeout", 0.0)))
+        if lava:
+            nums.set("lava", str(method), str(env), pct(sum(lava) / len(lava)))
+            nums.set("timeout", str(method), str(env), pct(sum(timeout) / len(timeout)))
+    last = 0
+    for run_id in main[main["method"] == "teacher_llm"]["run_id"]:
+        path = runs / str(run_id) / "events.jsonl"
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            e = json.loads(line)
+            if e["kind"] == "plan":
+                last = max(last, int(e["step"]))
+    if last:
+        nums.set("lastplan", "teacher_llm", "all", steps_text(float(last)))
 
 
 def _curve_iqm(frame: pd.DataFrame) -> pd.Series:
@@ -576,6 +645,7 @@ def write_paper(
             groups.append(len(rows))
         key = f"{method}-{tag}"
         nums.set("abl", key, ABLATION_ENV, ci_text(a))
+        nums.set("abliqm", key, ABLATION_ENV, f2(a["iqm"]))
         nums.set("ablcalls", key, ABLATION_ENV, _num(a.get("llm_calls_per_1k"), 2))
         nums.set("ablbackend", key, ABLATION_ENV, _num(a.get("backend_calls_per_1k"), 3))
         rows.append(
@@ -640,6 +710,29 @@ def write_paper(
             "l" + "c" * len(s_envs), ["Method", *(ENV_SHORT[e] for e in s_envs)], rows
         )
 
+    # Provenance and failure counts over every collected run.
+    for sweep in ("baselines", ABLATION_SWEEP):
+        shas = sorted({str(x)[:7] for x in registry[registry["sweep"] == sweep]["git_sha"]})
+        if shas:
+            nums.set("meta", "shas", sweep, ", ".join(f"\\texttt{{{x}}}" for x in shas))
+    nums.set("meta", "runs", "all", str(len(registry)))
+    for key, col in (("fallbacks", "llm_fallbacks"), ("invalid", "llm_validation_failures")):
+        total = registry[col].fillna(0).sum() if col in registry else 0
+        nums.set("meta", key, "n", str(int(total)))
+    if "llm_calls" in registry:
+        nums.set(
+            "meta",
+            "requests",
+            "n",
+            f"{int(registry['llm_calls'].fillna(0).sum()):,}".replace(",", "{,}"),
+        )
+    if "git_dirty" in registry:
+        nums.set(
+            "meta", "dirty", "n", str(int(registry["git_dirty"].fillna(False).astype(bool).sum()))
+        )
+    hours = registry["wall_clock_s"].fillna(0).sum() / 3600 if "wall_clock_s" in registry else 0
+    nums.set("meta", "hours", "all", f"{hours:.0f}")
+
     abl_runs = registry[registry["sweep"] == ABLATION_SWEEP]
     nums.set("meta", "abl", "env", tex(ENV_LABEL[ABLATION_ENV]))
     nums.set("meta", "abl", "seeds", str(abl_runs["seed"].nunique()) if not abl_runs.empty else "0")
@@ -648,6 +741,8 @@ def write_paper(
         curve_numbers(nums, curves)
     if runs is not None:
         reflexion_numbers(nums, registry, runs)
+        concurrency_numbers(nums, registry, runs)
+        failure_numbers(nums, registry, runs)
         table = colour_table(nums, registry, runs)
         if table:
             files["tab_colour.tex"] = table
