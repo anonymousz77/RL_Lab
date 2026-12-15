@@ -70,6 +70,8 @@ export interface Curve {
 export interface SiteData {
   summary: Summary;
   curves: Curve[];
+  /** Every number the paper reports, keyed "kind:a:b" (results/paper/numbers.json). */
+  numbers: Record<string, string>;
   resultsDir: string;
 }
 
@@ -91,6 +93,7 @@ export function loadSiteData(root: string): SiteData {
   return {
     summary: readJson<Summary>(path.join(dir, "site", "summary.json")),
     curves: readJson<Curve[]>(path.join(dir, "site", "curves.json")),
+    numbers: readJson<Record<string, string>>(path.join(dir, "paper", "numbers.json")),
     resultsDir: dir,
   };
 }

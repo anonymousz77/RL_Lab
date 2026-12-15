@@ -1,6 +1,7 @@
 // Vite plugin: renders figures, tables and numbers into index.html at build (and dev) time.
 //   <!--@name-->        replaced by a rendered block (see BLOCKS)
-//   {{kind:arg:arg}}    replaced by a number or fact from the results (see token())
+//   {{kind:arg:arg}}    replaced by a number or fact from the results (see token());
+//                       {{n:kind:a:b}} is any number the paper reports
 // Unknown markers fail the build, so no placeholder can ship.
 import fs from "node:fs";
 import path from "node:path";
@@ -126,6 +127,12 @@ function token(c: SiteContext, spec: string): string {
       if (args[0] === "seeds") return String(s.meta.seeds.length);
       if (args[0] === "sha") return esc(s.meta.git_shas.map((x) => x.slice(0, 7)).join(", ") || "unknown");
       break;
+    case "n": {
+      // The paper's numbers (results/paper/numbers.json), so page and PDF cannot disagree.
+      const value = c.data.numbers[args.join(":")];
+      if (value === undefined) return missing(spec);
+      return esc(value);
+    }
     case "site":
       if (args[0] === "url") return c.siteUrl;
       if (args[0] === "repo") return c.repoUrl;
@@ -165,6 +172,7 @@ export function rlLabSite(): Plugin {
       const watched = [
         path.join(dir, "site", "summary.json"),
         path.join(dir, "site", "curves.json"),
+        path.join(dir, "paper", "numbers.json"),
         path.join(root, "public", "data", "episodes.json"),
       ];
       server.watcher.add(watched);
