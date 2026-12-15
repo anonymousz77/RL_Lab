@@ -137,6 +137,18 @@ class Numbers:
             lines.append(f"\\expandafter\\def\\csname rl@{kind}@{a}@{b}\\endcsname{{{value}}}")
         return "\n".join(lines) + "\n"
 
+    def plain(self) -> dict[str, str]:
+        """The same values as plain text keyed ``kind:a:b``, for the research site."""
+        return {f"{k}:{a}:{b}": untex(v) for (k, a, b), v in sorted(self.values.items())}
+
+
+TEXTT = re.compile(r"\\texttt\{([^}]*)\}")
+
+
+def untex(value: str) -> str:
+    """Undo the escapes this module writes: \\%, {,} and \\texttt{...}."""
+    return TEXTT.sub(r"\1", value).replace("{,}", ",").replace("\\%", "%").replace("\\_", "_")
+
 
 def _by(rows: Iterable[Mapping[str, Any]], *keys: str) -> dict[tuple[Any, ...], Mapping[str, Any]]:
     return {tuple(r[k] for k in keys): r for r in rows}
@@ -754,6 +766,7 @@ def write_paper(
         files["tab_legacy.tex"] = legacy_body(legacy)
 
     files["numbers.tex"] = nums.tex()
+    files["numbers.json"] = json.dumps(nums.plain(), indent=1, ensure_ascii=False) + "\n"
     written = []
     for name, text in files.items():
         path = out / name
