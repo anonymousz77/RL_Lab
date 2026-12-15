@@ -10,7 +10,9 @@ import pytest
 
 from rl_lab.report.build import build_report
 from rl_lab.report.collect import build_registry
+from rl_lab.report.paper import tex
 from rl_lab.report.site import site_summary
+from rl_lab.report.stats import probability_of_improvement
 
 
 def fake_run(
@@ -140,3 +142,31 @@ def test_site_summary_numbers_and_ablation_reference(tmp_path: Path) -> None:
     assert (tmp_path / "figures" / "learning_curves.png").exists()
     assert (tmp_path / "tables" / "final_success.md").exists()
     assert (tmp_path / "tables" / "ablations.json").exists()
+    # The paper's numbers and tables come from the same summary.
+    numbers = (tmp_path / "paper" / "numbers.tex").read_text(encoding="utf-8")
+    assert "\\csname rl@final@ppo@colored\\endcsname{0.50 [" in numbers
+    assert "\\csname rl@abl@teacher_llm-qwen-3b@colored\\endcsname{0.50 [" in numbers
+    assert "\\csname rl@poi@teacher_llm@ppo\\endcsname{1.00 [1.00, 1.00]}" in numbers
+    final_tab = (tmp_path / "paper" / "tab_final.tex").read_text(encoding="utf-8")
+    assert final_tab.startswith("\\begin{tabular}") and "\\cell{0.50}" in final_tab
+    assert (tmp_path / "paper" / "tab_hparams.tex").exists()
+    # A caption with "95%" must not comment out the rest of the LaTeX line.
+    caption = (tmp_path / "tables" / "final_success.tex").read_text(encoding="utf-8")
+    assert "95\\%" in caption and "95%" not in caption.replace("95\\%", "")
+
+
+def test_probability_of_improvement_matches_pairwise_counts() -> None:
+    same = {"a": [0.1, 0.5, 0.9]}
+    assert probability_of_improvement(same, same)[0] == pytest.approx(0.5)
+    p, lo, hi = probability_of_improvement({"a": [0.9, 1.0]}, {"a": [0.1, 0.2]})
+    assert (p, lo, hi) == (1.0, 1.0, 1.0)
+    # Task a: x beats y in 3 of 4 pairs; task b: tie only (0.5). Mean over tasks = 0.625.
+    p, lo, hi = probability_of_improvement(
+        {"a": [0.4, 0.8], "b": [0.3]}, {"a": [0.2, 0.6], "b": [0.3], "c": [0.9]}
+    )
+    assert p == pytest.approx((0.75 + 0.5) / 2)
+    assert 0.0 <= lo <= p <= hi <= 1.0
+
+
+def test_tex_escapes_specials() -> None:
+    assert tex("95% of a_b & {c}") == "95\\% of a\\_b \\& \\{c\\}"

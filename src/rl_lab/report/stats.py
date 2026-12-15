@@ -49,6 +49,44 @@ def stratified_bootstrap_ci(
     return point, float(lo), float(hi)
 
 
+def _p_greater(x: FloatArray, y: FloatArray) -> float:
+    """P(X > Y) for one task: the Mann-Whitney statistic over all run pairs, ties count half."""
+    diff = x[:, None] - y[None, :]
+    return float(((diff > 0) + 0.5 * (diff == 0)).mean())
+
+
+def probability_of_improvement(
+    x_groups: Mapping[str, Sequence[float]],
+    y_groups: Mapping[str, Sequence[float]],
+    reps: int = 2000,
+    alpha: float = 0.05,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """Average over tasks of P(X > Y), with a stratified bootstrap percentile CI.
+
+    The probability that a run of X on a task scores higher than a run of Y on the same task
+    (Agarwal et al. 2021). Runs of X and Y are resampled independently within each task.
+    Only tasks present in both mappings with runs on both sides are used.
+    """
+    tasks = [t for t in x_groups if t in y_groups and len(x_groups[t]) and len(y_groups[t])]
+    if not tasks:
+        return float("nan"), float("nan"), float("nan")
+    xs = [np.asarray(x_groups[t], dtype=float) for t in tasks]
+    ys = [np.asarray(y_groups[t], dtype=float) for t in tasks]
+    point = float(np.mean([_p_greater(x, y) for x, y in zip(xs, ys, strict=True)]))
+    rng = np.random.default_rng(seed)
+    samples = np.empty(reps)
+    for r in range(reps):
+        samples[r] = np.mean(
+            [
+                _p_greater(x[rng.integers(0, x.size, x.size)], y[rng.integers(0, y.size, y.size)])
+                for x, y in zip(xs, ys, strict=True)
+            ]
+        )
+    lo, hi = np.percentile(samples, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return point, float(lo), float(hi)
+
+
 def bootstrap_ci_matrix(
     curves: FloatArray, reps: int = 2000, alpha: float = 0.05, seed: int = 0
 ) -> tuple[FloatArray, FloatArray, FloatArray]:
