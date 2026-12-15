@@ -15,9 +15,9 @@ plus 50 ablation runs, all evaluated with the teacher **off**.
 - **Raw evidence:** every run's config, manifest, metrics, planner calls, reflections and
   final evaluation in [results/runs/](results/runs/); one command regenerates every table,
   figure and number from them
-- **Research site:** trained policies replayed in the browser with ONNX Runtime Web on a
-  TypeScript port of the environment, next to the planner calls and lessons that taught them
-  ([site/](site/))
+- **Research site:** [rllab.vercel.app](https://rllab.vercel.app): trained policies replayed
+  in the browser with ONNX Runtime Web on a TypeScript port of the environment, next to the
+  planner calls and lessons that taught them (source in [site/](site/))
 
 ## Findings
 

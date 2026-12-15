@@ -75,7 +75,7 @@ export function loadContext(root: string): SiteContext {
     data,
     manifest,
     liveMegabytes: liveMegabytes(root, manifest),
-    siteUrl: (process.env["SITE_URL"] ?? "https://rl-lab.vercel.app").replace(/\/$/, ""),
+    siteUrl: (process.env["SITE_URL"] ?? "https://rllab.vercel.app").replace(/\/$/, ""),
     repoUrl: "https://github.com/anonymousz77/RL_Lab",
   };
 }
@@ -154,6 +154,20 @@ export function renderPage(html: string, c: SiteContext): string {
   return out;
 }
 
+export function robotsTxt(siteUrl: string): string {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+}
+
+export function sitemapXml(siteUrl: string): string {
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    `  <url><loc>${esc(siteUrl)}/</loc></url>\n` +
+    `  <url><loc>${esc(siteUrl)}/rl-lab-report.pdf</loc></url>\n` +
+    `</urlset>\n`
+  );
+}
+
 export function rlLabSite(): Plugin {
   let root = process.cwd();
   return {
@@ -166,6 +180,12 @@ export function rlLabSite(): Plugin {
       handler(html) {
         return renderPage(html, loadContext(root));
       },
+    },
+    generateBundle() {
+      // robots.txt and sitemap.xml carry the canonical origin, so they are written per build.
+      const { siteUrl } = loadContext(root);
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(siteUrl) });
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(siteUrl) });
     },
     configureServer(server) {
       const dir = resultsDir(root);

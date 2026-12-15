@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderPage, type SiteContext } from "../src/build/plugin.ts";
+import { renderPage, robotsTxt, sitemapXml, type SiteContext } from "../src/build/plugin.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -65,5 +65,14 @@ describe("index.html against the committed results", () => {
     const used = [...html.matchAll(/\{\{n:([A-Za-z0-9_.:-]+)\}\}/g)].map((m) => m[1] ?? "");
     expect(used.length).toBeGreaterThan(20);
     expect(used.filter((k) => !(k in numbers))).toEqual([]);
+  });
+});
+
+describe("crawler files", () => {
+  it("point at the canonical origin", () => {
+    expect(robotsTxt("https://example.test")).toContain("Sitemap: https://example.test/sitemap.xml");
+    const xml = sitemapXml("https://example.test");
+    expect(xml).toContain("<loc>https://example.test/</loc>");
+    expect(xml).toContain("<loc>https://example.test/rl-lab-report.pdf</loc>");
   });
 });
