@@ -13,18 +13,28 @@ from rl_lab.report.figures import ENV_LABEL, ENVS, METHOD_LABEL, METHODS
 from rl_lab.report.paper import tex
 from rl_lab.report.stats import format_ci, iqm, stratified_bootstrap_ci
 
+MISSING = "–"  # a cell with no value, e.g. latency for runs the cache answered entirely
+
 
 def _write(df: pd.DataFrame, out: Path, stem: str, caption: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out / f"{stem}.csv", index=False)
+    df.to_csv(out / f"{stem}.csv", index=False, lineterminator="\n")
+    # Only columns with a gap become text, so numeric columns keep their alignment.
+    shown = df.copy()
+    for col in df.columns[df.isna().any()]:
+        shown[col] = df[col].astype(object).where(df[col].notna(), MISSING)
     (out / f"{stem}.md").write_text(
-        df.to_markdown(index=False) + "\n", encoding="utf-8", newline="\n"
+        shown.to_markdown(index=False) + "\n", encoding="utf-8", newline="\n"
     )
     # Cells are escaped by pandas; the caption is not, and "95%" would comment out the rest.
-    latex = df.to_latex(index=False, escape=True, caption=tex(caption), label=f"tab:{stem}")
+    latex = shown.to_latex(index=False, escape=True, caption=tex(caption), label=f"tab:{stem}")
     (out / f"{stem}.tex").write_text(latex, encoding="utf-8", newline="\n")
+    # Strict JSON: missing values are null, never a bare NaN token.
+    records = df.astype(object).where(df.notna(), None).to_dict(orient="records")
     (out / f"{stem}.json").write_text(
-        json.dumps(df.to_dict(orient="records"), indent=1, default=float), encoding="utf-8"
+        json.dumps(records, indent=1, default=float, allow_nan=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
 
 
@@ -112,7 +122,8 @@ def llm_cost(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
             df,
             out,
             "llm_cost",
-            "LLM usage per run (mean over seeds). Billed tokens exclude responses served from the cache.",
+            "LLM usage per run (mean over seeds). Billed tokens exclude responses served from the "
+            f"cache; latency is {MISSING} where every request was answered by the cache.",
         )
     return df
 

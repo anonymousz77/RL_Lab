@@ -240,3 +240,18 @@ def test_reflexion_numbers_count_outcomes_and_colour_lessons(tmp_path: Path) -> 
     assert "rl@refl@colored@stored\\endcsname{2}" in tex_out
     assert "rl@refl@colored@colour\\endcsname{1}" in tex_out
     assert "rl@refl@colored@match\\endcsname{0}" in tex_out
+
+
+def test_tables_write_missing_cells_as_a_dash_and_strict_json(tmp_path: Path) -> None:
+    from rl_lab.report.tables import MISSING, _write
+
+    df = pd.DataFrame([{"Method": "LLM teacher", "Latency p50 (s)": float("nan"), "Runs": 5}])
+    _write(df, tmp_path, "t", "Latency per run (95% CI).")
+    assert MISSING in (tmp_path / "t.md").read_text(encoding="utf-8")
+    assert "nan" not in (tmp_path / "t.tex").read_text(encoding="utf-8").lower()
+
+    def reject(token: str) -> None:
+        raise ValueError(token)
+
+    records = json.loads((tmp_path / "t.json").read_text(encoding="utf-8"), parse_constant=reject)
+    assert records == [{"Method": "LLM teacher", "Latency p50 (s)": None, "Runs": 5}]

@@ -8,8 +8,8 @@
   "Billed tokens / 1k steps": 0.0,
   "All tokens / 1k steps": 2.9,
   "Cache hit rate": 1.0,
-  "Latency p50 (s)": NaN,
-  "Latency p95 (s)": NaN,
+  "Latency p50 (s)": null,
+  "Latency p95 (s)": null,
   "Fallbacks / run": 0.0,
   "Wall-clock / run (min)": 14.7
  },
@@ -22,8 +22,8 @@
   "Billed tokens / 1k steps": 0.0,
   "All tokens / 1k steps": 5.8,
   "Cache hit rate": 1.0,
-  "Latency p50 (s)": NaN,
-  "Latency p95 (s)": NaN,
+  "Latency p50 (s)": null,
+  "Latency p95 (s)": null,
   "Fallbacks / run": 0.0,
   "Wall-clock / run (min)": 5.1
  },
@@ -50,8 +50,8 @@
   "Billed tokens / 1k steps": 0.0,
   "All tokens / 1k steps": 5.8,
   "Cache hit rate": 1.0,
-  "Latency p50 (s)": NaN,
-  "Latency p95 (s)": NaN,
+  "Latency p50 (s)": null,
+  "Latency p95 (s)": null,
   "Fallbacks / run": 0.0,
   "Wall-clock / run (min)": 6.2
  },
@@ -64,8 +64,8 @@
   "Billed tokens / 1k steps": 0.0,
   "All tokens / 1k steps": 5.8,
   "Cache hit rate": 1.0,
-  "Latency p50 (s)": NaN,
-  "Latency p95 (s)": NaN,
+  "Latency p50 (s)": null,
+  "Latency p95 (s)": null,
   "Fallbacks / run": 0.0,
   "Wall-clock / run (min)": 6.8
  },
