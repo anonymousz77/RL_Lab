@@ -103,9 +103,7 @@ def _save(fig: Any, out: Path, stem: str, theme: Theme) -> list[Path]:
     paths = []
     for ext in ("png", "svg") + (("pdf",) if theme.name == "light" else ()):
         p = out / f"{stem}{suffix}.{ext}"
-        fig.savefig(
-            p, dpi=200, facecolor=theme.surface, bbox_inches="tight", metadata=STABLE[ext]
-        )
+        fig.savefig(p, dpi=200, facecolor=theme.surface, bbox_inches="tight", metadata=STABLE[ext])
         paths.append(p)
     plt.close(fig)
     return paths
