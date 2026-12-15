@@ -1,0 +1,7 @@
+{
+  "planner/queries": 499712.0,
+  "teacher/bfs_hits": 387169.0,
+  "teacher/bfs_runs": 82449.0,
+  "teacher/exhausted_plans": 0.0,
+  "teacher/steps": 499712.0
+}

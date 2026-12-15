@@ -1,0 +1,38 @@
+{
+  "config_hash": "e742244b505316103f4649708291c78091a1bc0143f8551c8f7526f3d7dc04ff",
+  "created_at": "2026-12-13T00:10:16+0530",
+  "device": "cuda",
+  "env": "12-14",
+  "env_steps": 2000896,
+  "final_success": 0.0,
+  "final_success_greedy": 0.0,
+  "git": {
+    "dirty": false,
+    "sha": "b35b766173cfa3888498a155fddeeac4604b0b24"
+  },
+  "gym_id": "MiniGrid-SimpleDoorKey-Min12-Max14-View3",
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gymnasium": "1.4.0",
+    "logical_cores": 16,
+    "minigrid": "3.3.0",
+    "numpy": "2.4.6",
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "ram_gb": 15.6,
+    "rl_lab": "0.1.0",
+    "torch": "2.14.1+cu126"
+  },
+  "llm_backend": "ollama",
+  "llm_model": "qwen2.5:7b-instruct",
+  "method": "teacher_llm",
+  "peak_rss_mb": 1642.09375,
+  "run_id": "main/teacher_llm/12-14/s2",
+  "seed": 2,
+  "status": "completed",
+  "total_steps": 2000000,
+  "updated_at": "2026-12-13T00:24:33+0530",
+  "updates": 977,
+  "wall_clock_s": 855.253025500002
+}
