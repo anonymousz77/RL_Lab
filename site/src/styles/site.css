@@ -369,6 +369,29 @@ h1 {
   width: 34%;
   padding-left: 18px;
 }
+/* Phone widths: the interval figure narrows so the CI reads on one line and names keep theirs. */
+@media (max-width: 559px) {
+  .arrivals {
+    font-size: 16px;
+  }
+  .arrivals .v {
+    font-size: 18px;
+  }
+  .arrivals .ci {
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .arrivals .r {
+    padding-left: 8px;
+  }
+  .arrivals .glyph {
+    width: 22%;
+    padding-left: 10px;
+  }
+  .arrivals tbody th > span:not(.bullet):not(.partial) {
+    margin-left: 7px;
+  }
+}
 .partial {
   display: block;
   margin-left: 26px;
@@ -455,6 +478,124 @@ h1 {
   padding: 14px 16px;
   max-width: var(--measure);
 }
+/* Findings: one timetable row per finding: the claim, the reading, the figure it rests on and
+   the file that holds it. */
+.findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 3px solid var(--paper);
+}
+.finding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px var(--gutter);
+  padding: 22px 0 24px;
+  border-bottom: 1px solid var(--rule-2);
+}
+.finding-claim {
+  font-size: 25px;
+  line-height: 1.12;
+  margin: 0;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+.finding-body {
+  margin: 0;
+  max-width: var(--measure);
+}
+.finding-figure {
+  font-family: var(--f-frame);
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+.finding-figure dl {
+  margin: 0;
+}
+.finding-figure dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.finding-figure dl > div:first-child {
+  border-top: 1px solid var(--rule);
+}
+.finding-figure dt {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--grey);
+  font-size: 16px;
+  font-weight: 500;
+}
+.finding-figure dt .bullet {
+  width: 12px;
+  height: 12px;
+  border-width: 3px;
+  align-self: center;
+}
+.finding-figure dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+}
+.evidence {
+  display: inline-block;
+  margin-top: 10px;
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--grey);
+  overflow-wrap: anywhere;
+}
+.evidence:hover {
+  color: var(--paper);
+}
+.findings-note {
+  color: var(--grey);
+  font-size: 0.9em;
+  max-width: var(--measure);
+  margin: 18px 0 0;
+}
+@media (min-width: 768px) {
+  .finding {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 12px 36px;
+  }
+  .finding-claim {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1100px) {
+  .finding {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3.4fr);
+    gap: 0 40px;
+    padding: 26px 0 28px;
+  }
+  .finding-claim {
+    grid-column: auto;
+    font-size: 26px;
+  }
+  .finding-figure {
+    margin-top: 2px;
+  }
+}
+
+.ablation-notes {
+  margin-top: 36px;
+}
+.ablation-notes strong {
+  font-family: var(--f-frame);
+  font-weight: 600;
+  font-size: 1.08em;
+  margin-right: 4px;
+}
+
 .limits {
   padding-left: 0;
   list-style: none;
@@ -1097,12 +1238,23 @@ select {
   max-width: 100ch;
 }
 .log-detail-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   font-family: var(--f-frame);
   font-weight: 600;
   font-size: 17px;
   margin: 0 0 10px;
-  padding-left: 12px;
-  border-left: 3px solid var(--c);
+}
+/* The lane's line bullet leads the head, as in every other method label. */
+.log-detail-head::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 3px solid var(--c);
 }
 .log-situation {
   display: flex;

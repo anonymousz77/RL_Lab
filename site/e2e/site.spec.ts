@@ -19,9 +19,16 @@ test("article renders with every section, a data table and no console errors", a
   const res = await page.goto("/");
   expect(res?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/teach PPO to open the door/);
-  for (const id of ["demo", "method", "results", "ablations", "limits", "reproduce"])
+  for (const id of ["findings", "demo", "method", "results", "ablations", "limits", "reproduce"])
     await expect(page.locator(`#${id}`)).toBeAttached();
   await expect(page.locator("table.arrivals tbody tr").first()).toBeVisible();
+  // Each finding states its claim, the numbers it rests on and the committed file they come from.
+  const findings = page.locator(".finding");
+  await expect(findings).toHaveCount(6);
+  for (const f of await findings.all()) {
+    await expect(f.locator(".finding-figure dd").first()).toHaveText(/\d/);
+    await expect(f.locator("a.evidence")).toHaveAttribute("href", /^https:\/\/github\.com\/[^/]+\/RL_Lab\/(blob|tree)\/main\/results\//);
+  }
   await expect(page.locator("body")).not.toContainText("{{");
   expect(errors).toEqual([]);
 });
@@ -137,8 +144,7 @@ test("responses carry the production security headers", async ({ request }) => {
   expect(res.headers()["strict-transport-security"]).toContain("max-age=");
 });
 
-test("live mode runs the ONNX policies and matches the recorded greedy episodes", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one browser size is enough for the runtime check");
+test("live mode runs the ONNX policies and matches the recorded greedy episodes", async ({ page }) => {
   test.setTimeout(120_000);
   // Runs under the production CSP: a blocked script, worker or wasm compile fails this test.
   const errors = await noConsoleErrors(page);

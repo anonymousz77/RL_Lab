@@ -44,6 +44,7 @@
     <header class="topbar">
       <a class="wordmark" href="/" aria-label="RL_Lab, home"><span class="wordmark-bullet" aria-hidden="true"></span>RL_Lab</a>
       <nav class="sections" aria-label="Sections">
+        <a href="#findings">Findings</a>
         <a href="#demo">Demo</a>
         <a href="#method">Method</a>
         <a href="#results">Results</a>
@@ -62,11 +63,16 @@
         <div class="masthead-text">
           <h1 id="title">Can a language model teach PPO to open the door?</h1>
           <p class="answer">
-            We trained PPO on five sparse-reward MiniGrid DoorKey tasks with a local language model as its teacher,
-            with and without Reflexion lessons from failed episodes, and compared it with plain PPO, two exploration
-            bonuses and a scripted oracle teacher. Pooled over the tasks, the LLM-taught student ends at
-            <strong>{{final:teacher_llm:all}}</strong> success with the teacher switched off, the Reflexion variant at
-            <strong>{{final:teacher_llm_reflexion:all}}</strong>, and plain PPO at <strong>{{final:ppo:all}}</strong>.
+            Where the task has one key, yes, but no better than a scripted oracle: a local 7B model turns PPO, which
+            ends at or below <strong>{{n:max:baselines:iqm}}</strong> success here even with exploration bonuses,
+            into a student that opens the door,
+            and its plans teach exactly what the oracle's rules teach. Where the right key depends on its colour, it
+            sends the agent for the wrong one, and Reflexion's lessons did not fix that.
+          </p>
+          <p class="answer">
+            Pooled over five tasks with the teacher switched off, the LLM-taught student ends at
+            <strong>{{final:teacher_llm:all}}</strong>, the Reflexion variant at
+            <strong>{{final:teacher_llm_reflexion:all}}</strong> and plain PPO at <strong>{{final:ppo:all}}</strong>.
           </p>
           <p class="provenance">
             {{meta:main_runs}} training runs, {{meta:seeds}} seeds per method and task, interquartile mean with 95%
@@ -79,6 +85,115 @@
         </div>
       </section>
 
+      <section id="findings" class="section" aria-labelledby="findings-h">
+        <h2 id="findings-h">What we found</h2>
+        <ul class="findings">
+          <li class="finding">
+            <h3 class="finding-claim">Without a teacher, nothing learns within the budget</h3>
+            <p class="finding-body">
+              PPO, PPO with a count bonus and PPO with RND end at or below {{n:max:baselines:iqm}} success on every
+              task, and none of their runs ever passes 50% in evaluation. With the LLM teacher, four of the five tasks
+              are learned; on the same task an LLM-taught run beats a PPO run with probability
+              {{n:poi:teacher_llm:ppo}}.
+            </p>
+            <div class="finding-figure">
+              <dl>
+                <div data-line="teacher_llm"><dt><span class="bullet" aria-hidden="true"></span>LLM teacher, pooled</dt><dd>{{final:teacher_llm:all}}</dd></div>
+                <div data-line="ppo_count"><dt><span class="bullet" aria-hidden="true"></span>Best baseline, any task</dt><dd>{{n:max:baselines:iqm}}</dd></div>
+              </dl>
+              <a class="evidence" href="{{site:repo}}/blob/main/results/tables/sample_efficiency.md">results/tables/sample_efficiency.md</a>
+            </div>
+          </li>
+          <li class="finding">
+            <h3 class="finding-claim">With one key, the language model is the oracle</h3>
+            <p class="finding-body">
+              On Simple, Lava, 8×8 and 12–14 the LLM-taught and oracle-taught runs are identical, seed for seed.
+              Every plan the model gave there executes through the scripted skills exactly as the oracle's plan does,
+              so the teacher's action distribution is the same at every step. On these tasks the skills and the
+              distillation do the teaching; a set of rules does as well as the model.
+            </p>
+            <div class="finding-figure">
+              <dl>
+                <div data-line="teacher_oracle"><dt><span class="bullet" aria-hidden="true"></span>Identical seeds, Simple · Lava</dt><dd>{{n:same:simple:seeds}}/{{meta:seeds}} · {{n:same:lava:seeds}}/{{meta:seeds}}</dd></div>
+                <div data-line="teacher_oracle"><dt><span class="bullet" aria-hidden="true"></span>Identical seeds, 8×8 · 12–14</dt><dd>{{n:same:8x8:seeds}}/{{meta:seeds}} · {{n:same:12-14:seeds}}/{{meta:seeds}}</dd></div>
+              </dl>
+              <a class="evidence" href="{{site:repo}}/tree/main/results/runs/main">results/runs/main/*/metrics.parquet</a>
+            </div>
+          </li>
+          <li class="finding">
+            <h3 class="finding-claim">Where the colour matters, it picks the wrong key</h3>
+            <p class="finding-body">
+              ColoredDoorKey has a blue door, a blue key and a red key, and the prompt states that a door opens only
+              with a key of its colour. In {{n:wrongkey:teacher_llm:majority}} of the situations where the colour
+              decides the plan, most of the 7B model's samples head for the red key; in
+              {{n:wrongkey:teacher_llm:all}}, all four do. The student is distilled towards those plans and never
+              recovers.
+            </p>
+            <div class="finding-figure">
+              <dl>
+                <div data-line="teacher_llm"><dt><span class="bullet" aria-hidden="true"></span>LLM teacher, Colored</dt><dd>{{final:teacher_llm:colored}}</dd></div>
+                <div data-line="teacher_oracle"><dt><span class="bullet" aria-hidden="true"></span>Oracle teacher, Colored</dt><dd>{{final:teacher_oracle:colored}}</dd></div>
+              </dl>
+              <a class="evidence" href="{{site:repo}}/blob/main/results/runs/main/teacher_llm/colored/s1/events.jsonl">results/runs/main/teacher_llm/colored/s1/events.jsonl</a>
+            </div>
+          </li>
+          <li class="finding">
+            <h3 class="finding-claim">Reflexion multiplied the calls and bought nothing reliable</h3>
+            <p class="finding-body">
+              A Reflexion run beats an LLM-teacher run on the same task with probability
+              {{n:poi:teacher_llm_reflexion:teacher_llm}}. Its memory kept turning over: {{n:refl:changed:share}} of
+              {{n:refl:all:n}} reflections replaced a stored lesson, which changes the prompt and sends every
+              situation back to the planner. On ColoredDoorKey only {{n:refl:colored:colour}} of
+              {{n:refl:colored:stored}} stored lessons named a colour at all.
+            </p>
+            <div class="finding-figure">
+              <dl>
+                <div data-line="teacher_llm_reflexion"><dt><span class="bullet" aria-hidden="true"></span>Requests per 1k steps, Reflexion</dt><dd>{{n:callsrange:teacher_llm_reflexion:min}}–{{n:callsrange:teacher_llm_reflexion:max}}</dd></div>
+                <div data-line="teacher_llm"><dt><span class="bullet" aria-hidden="true"></span>Requests per 1k steps, LLM teacher</dt><dd>{{n:callsrange:teacher_llm:min}}–{{n:callsrange:teacher_llm:max}}</dd></div>
+              </dl>
+              <a class="evidence" href="{{site:repo}}/blob/main/results/tables/llm_cost.md">results/tables/llm_cost.md</a>
+            </div>
+          </li>
+          <li class="finding">
+            <h3 class="finding-claim">Smaller planners did better on the colour task</h3>
+            <p class="finding-body">
+              Qwen2.5 3B and 1.5B taught students that reached {{n:abliqm:teacher_llm-qwen-3b:colored}} and
+              {{n:abliqm:teacher_llm-qwen-1.5b:colored}}, against {{n:abliqm:teacher_llm-reference:colored}} for the 7B
+              model: fewer of their decisive situations were entirely wrong ({{n:wrongkey:teacher_llm-qwen-3b:all}}
+              against {{n:wrongkey:teacher_llm:all}}). Each size is one draw of the model's answers, so this says which
+              situations a planner gets wrong matters more than its size. No distillation schedule rescued the 7B
+              teacher.
+            </p>
+            <div class="finding-figure">
+              <dl>
+                <div data-line="teacher_llm"><dt><span class="bullet" aria-hidden="true"></span>Qwen2.5 3B · 1.5B</dt><dd>{{n:abliqm:teacher_llm-qwen-3b:colored}} · {{n:abliqm:teacher_llm-qwen-1.5b:colored}}</dd></div>
+                <div data-line="teacher_llm"><dt><span class="bullet" aria-hidden="true"></span>Qwen2.5 7B</dt><dd>{{n:abliqm:teacher_llm-reference:colored}}</dd></div>
+              </dl>
+              <a class="evidence" href="{{site:repo}}/blob/main/results/tables/ablations.md">results/tables/ablations.md</a>
+            </div>
+          </li>
+          <li class="finding">
+            <h3 class="finding-claim">After the teacher leaves, the largest task slips</h3>
+            <p class="finding-body">
+              On DoorKey 12–14 the LLM-taught student peaks at {{n:peak:teacher_llm:12-14}} around
+              {{n:peakat:teacher_llm:12-14}} steps, then loses ground once the teacher's weight reaches zero and ends at
+              {{n:iqm:teacher_llm:12-14}}, one seed at zero. Nothing in this study tested a remedy.
+            </p>
+            <div class="finding-figure">
+              <dl>
+                <div data-line="teacher_llm"><dt><span class="bullet" aria-hidden="true"></span>Peak, 12–14</dt><dd>{{n:peak:teacher_llm:12-14}}</dd></div>
+                <div data-line="teacher_llm"><dt><span class="bullet" aria-hidden="true"></span>End of training, 12–14</dt><dd>{{final:teacher_llm:12-14}}</dd></div>
+              </dl>
+              <a class="evidence" href="{{site:repo}}/blob/main/results/figures/learning_curves.png">results/figures/learning_curves.png</a>
+            </div>
+          </li>
+        </ul>
+        <p class="findings-note">
+          Every number above is generated from the committed runs into
+          <a href="{{site:repo}}/blob/main/results/paper/numbers.json"><code>results/paper/numbers.json</code></a>, the same
+          file the paper's numbers come from.
+        </p>
+      </section>
       <section id="demo" class="section" aria-labelledby="demo-h">
         <h2 id="demo-h">Three students, one layout</h2>
         <div class="prose">
@@ -171,7 +286,8 @@
           <p>
             Curves show the success rate of 32 teacher-off evaluation episodes every 20,480 steps, as the
             interquartile mean over seeds with a 95% bootstrap band. Choose a task above the chart and the methods to
-            draw in colour; the others stay as grey context lines.
+            draw in colour; the others stay as grey context lines. On every task except Colored, the oracle's line
+            lies exactly under the LLM teacher's: the runs are identical seed for seed.
           </p>
         </div>
         <!--@curves-->
@@ -198,6 +314,33 @@
           </p>
         </div>
         <!--@ablations-->
+        <div class="prose ablation-notes">
+          <p>
+            <strong>Schedule.</strong> Holding λ at 1 ({{n:abliqm:teacher_llm-sched-constant:colored}}), the linear
+            anneal ({{n:abliqm:teacher_llm-reference:colored}}), LLM4Teach's success-driven decay
+            ({{n:abliqm:teacher_llm-sched-adaptive:colored}}) and an exponential decay
+            ({{n:abliqm:teacher_llm-sched-exponential:colored}}) all stay low: how long the student is held to a wrong
+            teacher changes little.
+          </p>
+          <p>
+            <strong>Planner size.</strong> The 3B and 1.5B planners taught better students than the 7B model, with
+            intervals that do not overlap its own. Fewer of their decisive situations were entirely wrong
+            ({{n:wrongkey:teacher_llm-qwen-3b:all}} against {{n:wrongkey:teacher_llm:all}}); each size is one draw of
+            the model's answers.
+          </p>
+          <p>
+            <strong>Memory size.</strong> One, four or eight lessons leave success where it was and change the cost:
+            with one slot every new lesson replaces the last, the prompt changes each time, and the planner made
+            {{n:ablcalls:teacher_llm_reflexion-memory-1:colored}} requests per 1k steps against
+            {{n:ablcalls:teacher_llm_reflexion-reference:colored}} with four.
+          </p>
+          <p>
+            <strong>Cache.</strong> Without the shared cache every request reaches the model
+            ({{n:ablbackend:teacher_llm-cache-off:colored}} backend calls per 1k steps against
+            {{n:ablbackend:teacher_llm-reference:colored}}), and the result does not move: the cache changes the cost,
+            not what is taught.
+          </p>
+        </div>
       </section>
 
       <section id="limits" class="section" aria-labelledby="limits-h">
@@ -216,7 +359,12 @@
             <li>
               <strong>Perfect perception, scripted skills.</strong> The teacher reads objects straight from the
               observation and executes plans with shortest-path skills. The language model only orders skills; it
-              does not perceive or act.
+              does not perceive or act. On the single-key tasks any sensible plan executes as the oracle's does, so
+              only ColoredDoorKey tests the model's reasoning, and it is a small test.
+            </li>
+            <li>
+              <strong>The oracle knows one rule more.</strong> On ColoredDoorKey it is told the door is blue before
+              the door has been seen; the language model is told only the rule that keys open doors of their colour.
             </li>
             <li>
               <strong>Small, local models.</strong> Qwen2.5 at 1.5B, 3B and 7B, 4-bit quantised. Larger hosted
@@ -227,8 +375,13 @@
               always the same four steps, which the oracle teacher encodes exactly.
             </li>
             <li>
-              <strong>Timings are indicative.</strong> Runs shared one laptop GPU with one to four other runs; the
-              wall-clock columns are not controlled measurements.
+              <strong>Timings are indicative.</strong> Up to {{n:conc:main:max}} runs shared one laptop GPU with the
+              language model during the main sweep, as free memory allowed; the wall-clock columns are not controlled
+              measurements.
+            </li>
+            <li>
+              <strong>No remedy for the slip.</strong> Keeping a small teacher weight after the half-way point, or
+              stopping the anneal early, was not run, so the drop on DoorKey 12–14 is reported, not fixed.
             </li>
             <li>
               <strong>A learning-rate correction.</strong> A first baseline sweep used PPO's learning rate of
@@ -243,8 +396,10 @@
         <h2 id="reproduce-h">Reproduce</h2>
         <div class="prose">
           <p>
-            Everything on this page is rebuilt from the run directories by two commands. A full main sweep takes
-            about a day on one laptop GPU; every run checkpoints and resumes.
+            Everything on this page and in the paper is rebuilt from the committed run directories by one command,
+            <code>rl-lab report</code>. Re-running the experiments themselves takes the sweeps below: the
+            {{n:meta:runs:all}} runs add up to {{n:meta:hours:all}} hours of training on one laptop GPU, and every run
+            checkpoints and resumes.
           </p>
         </div>
         <pre class="code" tabindex="0"><code>git clone {{site:repo}} &amp;&amp; cd RL_Lab
@@ -254,8 +409,10 @@ ollama pull qwen2.5:7b-instruct          # the teacher's model, served locally
 uv run rl-lab train --config configs/methods/teacher_llm.yaml --env colored --seed 1
 uv run rl-lab sweep configs/sweeps/main.yaml        # 6 methods x 5 tasks x 5 seeds
 uv run rl-lab sweep configs/sweeps/ablations.yaml   # 10 ablations x 5 seeds
-uv run rl-lab report --collect                      # tables, figures, site data
-uv run rl-lab export all                            # ONNX policies + recorded episodes</code></pre>
+uv run rl-lab sweep configs/sweeps/baselines.yaml   # learning-rate sensitivity
+uv run rl-lab report --collect                      # tables, figures, paper and site numbers
+uv run rl-lab export all                            # ONNX policies + recorded episodes
+make paper                                          # the PDF, with tectonic</code></pre>
         <div class="reproduce-links">
           <a class="exit-link" href="/rl-lab-report.pdf">Read the paper (PDF)</a>
           <a class="exit-link" href="{{site:repo}}">Browse the code and raw results</a>
