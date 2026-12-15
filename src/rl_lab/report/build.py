@@ -60,6 +60,8 @@ def build_report(results: Path, runs: Path | None = None, collect: bool = False)
             results / "paper",
             configs=Path.cwd() / "configs" if (Path.cwd() / "configs").is_dir() else None,
             legacy=legacy,
+            curves=curves,
+            runs=results / "runs",
         )
     print(f"[report] {len(registry)} runs -> {fig_dir} and {tab_dir}")
 

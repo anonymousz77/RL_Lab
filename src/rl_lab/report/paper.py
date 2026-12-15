@@ -8,18 +8,20 @@ paper wraps in its own floats, so captions and placement stay with the prose.
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from rl_lab.config import load_config
 from rl_lab.report.collect import ABLATION_SWEEP, MAIN_SWEEP
 from rl_lab.report.figures import ENV_LABEL, ENVS
 from rl_lab.report.site import ABLATION_ENV
-from rl_lab.report.stats import probability_of_improvement, stratified_bootstrap_ci
+from rl_lab.report.stats import iqm, probability_of_improvement, stratified_bootstrap_ci
 
 # Left to right in every table: baselines, then the teachers.
 TABLE_METHODS: tuple[tuple[str, str], ...] = (
@@ -160,6 +162,77 @@ def _tabular(
     return "\n".join(out) + "\n"
 
 
+# ColoredDoorKey always has a blue door, a blue key and a red key (rl_lab.envs.doorkey).
+# A plan is counted as wrong when its first step that names a key or the door heads for the
+# red key or gives up the blue one.
+WRONG_STEPS = frozenset({"pick up <red key>", "go to <red key>", "drop <blue key>"})
+RIGHT_STEPS = frozenset(
+    {"pick up <blue key>", "go to <blue key>", "open <blue door>", "go to <blue door>"}
+)
+COLOUR_GROUPS = (
+    "teacher_llm",
+    "teacher_llm_reflexion",
+    "teacher_llm-qwen-3b",
+    "teacher_llm-qwen-1.5b",
+    "teacher_llm_reflexion-qwen-3b",
+    "teacher_llm_reflexion-qwen-1.5b",
+)
+
+
+def wrong_key(plan: Iterable[str]) -> bool:
+    for step in plan:
+        if step in WRONG_STEPS:
+            return True
+        if step in RIGHT_STEPS:
+            return False
+    return False
+
+
+def colour_errors(events: Path, last: bool = False) -> list[float]:
+    """Per decisive situation (blue door and red key both in view or held), the share of the
+    planner's samples that pick the wrong key: at the first call, or the last when ``last``."""
+    calls: dict[str, list[Mapping[str, Any]]] = {}
+    for line in events.read_text(encoding="utf-8").splitlines():
+        e = json.loads(line)
+        if e["kind"] == "plan":
+            calls.setdefault(e["description"], []).append(e)
+    out = []
+    for desc, evs in calls.items():
+        if "<blue door>" in desc and "<red key>" in desc:
+            ev = evs[-1] if last else evs[0]
+            out.append(float(sum(p["p"] for p in ev["plans"] if wrong_key(p["plan"]))))
+    return out
+
+
+def _curve_iqm(frame: pd.DataFrame) -> pd.Series:
+    filled = frame.ffill()
+    return filled.apply(lambda row: iqm(row.dropna().to_numpy(dtype=float)), axis=1)
+
+
+def curve_numbers(nums: Numbers, curves: Mapping[tuple[str, str], pd.DataFrame]) -> None:
+    """Peak and last teacher-off success along training, and whether two teachers' runs
+    coincide seed for seed."""
+    for (m, e), frame in curves.items():
+        curve = _curve_iqm(frame)
+        nums.set("peak", m, e, f2(float(curve.max())))
+        peak_step = float(np.asarray(curve.index, dtype=float)[int(np.argmax(curve.to_numpy()))])
+        nums.set("peakat", m, e, steps_text(peak_step))
+        nums.set("last", m, e, f2(float(curve.iloc[-1])))
+    envs = {e for _, e in curves}
+    for e in sorted(envs):
+        a, b = curves.get(("teacher_llm", e)), curves.get(("teacher_oracle", e))
+        if a is None or b is None:
+            continue
+        seed = {str(c).rsplit("/", 1)[-1]: c for c in b.columns}
+        same = sum(
+            1
+            for c in a.columns
+            if (o := seed.get(str(c).rsplit("/", 1)[-1])) is not None
+            and a[c].dropna().reset_index(drop=True).equals(b[o].dropna().reset_index(drop=True))
+        )
+        nums.set("same", e, "seeds", str(same))
+
+
 def hparams_table(configs: Path) -> str:
     """The settings the main runs used, read from the method configs the sweeps load."""
     refl = load_config(configs / "methods" / "teacher_llm_reflexion.yaml")
@@ -241,6 +314,8 @@ def write_paper(
     out: Path,
     configs: Path | None = None,
     legacy: pd.DataFrame | None = None,
+    curves: Mapping[tuple[str, str], pd.DataFrame] | None = None,
+    runs: Path | None = None,
 ) -> list[Path]:
     """Write numbers.tex and the tab_*.tex bodies; returns the files written."""
     out.mkdir(parents=True, exist_ok=True)
@@ -437,6 +512,24 @@ def write_paper(
     nums.set("meta", "abl", "env", tex(ENV_LABEL[ABLATION_ENV]))
     nums.set("meta", "abl", "seeds", str(abl_runs["seed"].nunique()) if not abl_runs.empty else "0")
 
+    if curves:
+        curve_numbers(nums, curves)
+    if runs is not None:
+        colored = registry[registry["env"] == ABLATION_ENV]
+        sizes = set()
+        for label in COLOUR_GROUPS:
+            ids = colored[colored["label"] == label]["run_id"]
+            paths = [runs / str(r) / "events.jsonl" for r in ids]
+            paths = [p for p in paths if p.exists()]
+            if not paths:
+                continue
+            for when in ("first", "last"):
+                masses = [x for p in paths for x in colour_errors(p, last=when == "last")]
+                if masses:
+                    sizes.add(len(masses) // len(paths))
+                    nums.set("wrongkey", label, when, f2(sum(masses) / len(masses)))
+        if sizes:
+            nums.set("wrongkey", "situations", "n", str(max(sizes)))
     if configs is not None:
         files["tab_hparams.tex"] = hparams_table(configs)
     if legacy is not None and not legacy.empty:

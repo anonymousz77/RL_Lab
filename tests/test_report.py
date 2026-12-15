@@ -170,3 +170,39 @@ def test_probability_of_improvement_matches_pairwise_counts() -> None:
 
 def test_tex_escapes_specials() -> None:
     assert tex("95% of a_b & {c}") == "95\\% of a\\_b \\& \\{c\\}"
+
+
+def test_colour_errors_reads_the_decisive_situations(tmp_path: Path) -> None:
+    from rl_lab.report.paper import colour_errors, wrong_key
+
+    assert wrong_key(["drop <blue key>", "pick up <red key>"])
+    assert not wrong_key(["go to <blue key>", "pick up <red key>"])
+    assert not wrong_key(["explore"])
+    events = tmp_path / "events.jsonl"
+    rows = [
+        # Decisive: the blue door and the red key are both known. First call 75% wrong.
+        {
+            "kind": "plan",
+            "description": "Agent sees <red key>, <blue door>, holds <nothing>.",
+            "plans": [
+                {"plan": ["go to <red key>", "pick up <red key>"], "p": 0.75},
+                {"plan": ["explore"], "p": 0.25},
+            ],
+        },
+        # Not decisive: the door has not been seen.
+        {
+            "kind": "plan",
+            "description": "Agent sees <red key>, holds <nothing>.",
+            "plans": [{"plan": ["pick up <red key>"], "p": 1.0}],
+        },
+        {"kind": "reflection", "lesson": "x"},
+        # A later call for the same situation, after a memory change: all correct.
+        {
+            "kind": "plan",
+            "description": "Agent sees <red key>, <blue door>, holds <nothing>.",
+            "plans": [{"plan": ["explore", "go to <blue key>"], "p": 1.0}],
+        },
+    ]
+    events.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    assert colour_errors(events) == [0.75]
+    assert colour_errors(events, last=True) == [0.0]
