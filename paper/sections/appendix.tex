@@ -1,0 +1,46 @@
+\section{Settings}
+\label{app:settings}
+
+\begin{table}[h]
+\centering
+\small
+\input{../results/paper/tab_hparams.tex}
+\caption{Settings shared by every run, read from the method configurations the sweeps
+load. Methods differ only in the plug-in they enable.}
+\label{tab:hparams}
+\end{table}
+
+\section{Learning-rate sensitivity}
+\label{app:sensitivity}
+
+The first baseline sweep used the learning rate of this repository's original PPO code,
+$2.5 \times 10^{-4}$ with four minibatches of 512. A pilot under those settings never
+produced a competent student even with the oracle teacher, and an offline imitation test
+fitted the teacher's actions far better at $10^{-3}$, so every method was re-run with the
+standard MiniGrid recipe (Table~\ref{tab:hparams}). The earlier runs are kept and reported
+here rather than discarded.
+
+\begin{table}[h]
+\centering
+\small
+\input{../results/paper/tab_sensitivity.tex}
+\caption{Final teacher-off success of the baselines at learning rate $2.5 \times 10^{-4}$
+(IQM over seeds, 95\% bootstrap interval).}
+\label{tab:sensitivity}
+\end{table}
+
+\section{The original baseline}
+\label{app:legacy}
+
+The repository began as a PPO-only baseline built on the LLM4Teach code, trained with one
+seed per task. Its results are kept in \code{legacy/} for reference; the network,
+hyper-parameters and evaluation protocol differ from this study's, so the numbers are not
+comparable with the tables above.
+
+\begin{table}[h]
+\centering
+\small
+\input{../results/paper/tab_legacy.tex}
+\caption{The original PPO-only baseline (one seed each).}
+\label{tab:legacy}
+\end{table}

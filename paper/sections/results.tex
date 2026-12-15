@@ -1,0 +1,183 @@
+\section{Results}
+\label{sec:results}
+
+Figure~\ref{fig:curves} shows teacher-off success during training and
+Table~\ref{tab:final} the final success of every method on every task.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../results/figures/learning_curves_paper.pdf}
+\caption{Teacher-off evaluation success during training (IQM over seeds, shaded 95\%
+bootstrap interval). The teacher's weight reaches zero at half of the budget; from there
+on every method is plain PPO. On every task but ColoredDoorKey the LLM-teacher curve lies
+exactly under the oracle's; the text explains why.}
+\label{fig:curves}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\input{../results/paper/tab_final.tex}
+\caption{Final success with the teacher off, over 256 held-out episodes per run: IQM over
+seeds, with the 95\% stratified bootstrap interval underneath.}
+\label{tab:final}
+\end{table}
+
+\paragraph{PPO and exploration bonuses do not solve the tasks within the budget.}
+With a $3 \times 3$ view, PPO, PPO with a count bonus and PPO with RND end at or below
+\rl{max}{baselines}{iqm} on every task, and none of their \rl{meta}{seeds}{n} seeds on any
+task ever reached 50\% evaluation success (Table~\ref{tab:efficiency}). The bonuses help a
+little: the probability that a count-bonus run beats a PPO run on the same task is
+\rl{poi}{ppo_count}{ppo}, and \rl{poi}{ppo_rnd}{ppo} for RND (Table~\ref{tab:poi}), but
+from a level near zero. The first baseline sweep, at the lower learning rate of the
+original code, was no better (Appendix~\ref{app:sensitivity}). This is a statement about
+this budget and this view size, not a claim that the bonuses cannot solve DoorKey with more
+steps.
+
+\paragraph{The LLM teacher makes four of the five tasks learnable.}
+With the LLM teacher the student reaches \rl{final}{teacher_llm}{simple} on SimpleDoorKey,
+\rl{final}{teacher_llm}{8x8} on DoorKey 8$\times$8, \rl{final}{teacher_llm}{lava} on
+LavaDoorKey and \rl{final}{teacher_llm}{12-14} on DoorKey 12--14, and passes 50\% success
+after \rl{eff50}{teacher_llm}{simple}, \rl{eff50}{teacher_llm}{8x8},
+\rl{eff50}{teacher_llm}{lava} and \rl{eff50}{teacher_llm}{12-14} steps respectively
+(seeds that reached it in brackets). Pooled over tasks, an LLM-teacher run beats a PPO run
+with probability \rl{poi}{teacher_llm}{ppo} and an RND run with probability
+\rl{poi}{teacher_llm}{ppo_rnd}. LavaDoorKey is the hardest of the four: success peaks at
+\rl{peak}{teacher_llm}{lava} and settles near \rl{last}{teacher_llm}{lava}. Its failed
+final episodes mostly run out of time (\rl{timeout}{teacher_llm}{lava} of episodes) rather
+than end in lava (\rl{lava}{teacher_llm}{lava}).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\input{../results/paper/tab_efficiency.tex}
+\caption{Environment steps until teacher-off evaluation success first reaches 50\% and
+80\%: median over the seeds that reached it, with seeds reached out of seeds run.}
+\label{tab:efficiency}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\input{../results/paper/tab_poi.tex}
+\caption{Probability of improvement: the chance that a run of $X$ ends with higher
+teacher-off success than a run of $Y$ on the same task, averaged over tasks (95\%
+stratified bootstrap interval). 0.5 means no difference.}
+\label{tab:poi}
+\end{table}
+
+\paragraph{On the single-key tasks the LLM teacher is the oracle.}
+On SimpleDoorKey, LavaDoorKey, DoorKey 8$\times$8 and DoorKey 12--14, the LLM-teacher runs
+and the oracle runs have identical evaluation curves for \rl{same}{simple}{seeds},
+\rl{same}{lava}{seeds}, \rl{same}{8x8}{seeds} and \rl{same}{12-14}{seeds} of the
+\rl{meta}{seeds}{n} seeds, and identical final results. This is not a coincidence of
+scores: with one key and one door every plan the model gave, for example \code{pick up
+<key>} or \code{go to <key>, pick up <key>}, is executed by the options exactly as the
+oracle's plan is, because \code{pick up} walks to its object first and \code{explore} is
+chosen whenever the object has not been seen. The teacher distributions are therefore
+equal at every state, and with the same seed the whole run is the same. On these tasks the
+competence comes from the option policies and the distillation, and a set of rules does as
+well as the language model.
+
+\paragraph{ColoredDoorKey: the model's plans are wrong where the colour matters.}
+ColoredDoorKey has a blue door, a blue key and a red key. There the LLM-taught student
+ends at \rl{final}{teacher_llm}{colored} while the oracle-taught student reaches
+\rl{final}{teacher_oracle}{colored}, and no LLM-teacher seed ever reached 50\%. To see why,
+we took the \rl{wrongkey}{situations}{n} situations the planner was asked about in which the
+blue door and the red key were both known, the only ones where the colour changes the right
+plan, and counted the share of the model's samples whose first key or door step heads for
+the red key or drops the blue one (Table~\ref{tab:colour}). For the 7B model that share is
+\rl{wrongkey}{teacher_llm}{first}; in \rl{wrongkey}{teacher_llm}{majority} of these
+situations most samples are wrong, and in \rl{wrongkey}{teacher_llm}{all} all four are. For
+example, seeing the red key and the blue door while holding nothing, all four samples say
+\code{go to <red key>, pick up <red key>}. The rule that a door opens only with a key of
+its colour is stated in the planner's system prompt. The student is distilled towards
+these plans for half of training and does not recover once the teacher is off.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\input{../results/paper/tab_colour.tex}
+\caption{Planner errors on ColoredDoorKey, over the situations in which the blue door and
+the red key are both known. \emph{Wrong-key share}: share of the planner's samples at its
+first answer whose first key or door step heads for the red key or drops the blue one;
+\emph{after lessons}: the same at the last answer of each situation, after the Reflexion
+memory had changed; \emph{mostly} and \emph{all wrong}: share of situations in which more
+than half, or all, of the samples are wrong. Final success is the teacher-off IQM with its
+95\% interval. The 3B, 1.5B and cache-off rows are ablation runs.}
+\label{tab:colour}
+\end{table}
+
+\paragraph{Reflexion did not make a better teacher.}
+Pooled over tasks, the student taught with Reflexion reaches
+\rl{final}{teacher_llm_reflexion}{all} against \rl{final}{teacher_llm}{all} without it, and
+the probability that a Reflexion run beats an LLM-teacher run on the same task is
+\rl{poi}{teacher_llm_reflexion}{teacher_llm}, an interval that includes 0.5. Its largest
+difference is on DoorKey 12--14, \rl{final}{teacher_llm_reflexion}{12-14} against
+\rl{final}{teacher_llm}{12-14}, with intervals that overlap widely. On ColoredDoorKey,
+where a lesson could have helped most, it ends at \rl{final}{teacher_llm_reflexion}{colored}.
+Across the \rl{refl}{runs}{n} Reflexion runs the reflector was called
+\rl{refl}{all}{n} times; \rl{refl}{duplicate}{share} of its lessons were duplicates of a
+stored one, and \rl{refl}{changed}{share} changed the memory, almost always by evicting an
+older lesson (\rl{refl}{evicted}{n} times), so the memory version, and with it the
+planner's prompt, kept changing. On ColoredDoorKey only \rl{refl}{colored}{colour} of
+\rl{refl}{colored}{stored} stored lessons named a colour at all and \rl{refl}{colored}{match}
+spoke of a matching or correct key in general terms; most were advice such as avoiding
+redundant pickups. The last plans made under these lessons were somewhat better, a
+wrong-key share of \rl{wrongkey}{teacher_llm_reflexion}{last} against
+\rl{wrongkey}{teacher_llm_reflexion}{first} (Table~\ref{tab:colour}), but too late and too
+little to change the outcome.
+
+\paragraph{Cost.}
+The plan table keeps the LLM teacher cheap: it made
+\rl{callsrange}{teacher_llm}{min}--\rl{callsrange}{teacher_llm}{max} requests per 1{,}000
+environment steps, none of them after step \rl{lastplan}{teacher_llm}{all} of any run, and on the single-key tasks every request
+was already in the response cache from earlier runs with the same prompts
+(Table~\ref{tab:cost}). Reflexion re-asks every situation after each memory change and made
+\rl{callsrange}{teacher_llm_reflexion}{min}--\rl{callsrange}{teacher_llm_reflexion}{max}
+requests per 1{,}000 steps, almost all of them real model calls (cache hits
+\rl{hit}{teacher_llm_reflexion}{colored} on ColoredDoorKey) at a median latency near one
+second. A Reflexion run took \rl{wall}{teacher_llm_reflexion}{simple} to
+\rl{wall}{teacher_llm_reflexion}{colored} minutes against \rl{wall}{teacher_llm}{8x8} to
+\rl{wall}{teacher_llm}{12-14} without it (Table~\ref{tab:wall}). No request in any run
+ended in a fallback plan.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\input{../results/paper/tab_cost.tex}
+\caption{What the teacher cost, per 1{,}000 environment steps and averaged over seeds.
+Requests are the teacher's queries; backend calls are those the response cache could not
+serve; tokens count prompt and completion tokens of all requests, backend tokens only those
+of backend calls. Latency is the median of backend calls (none when every request was a
+cache hit). Fallbacks are plans replaced by \code{explore} after invalid replies.}
+\label{tab:cost}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\input{../results/paper/tab_wall.tex}
+\caption{Mean wall-clock minutes per run. Up to \rl{conc}{main}{max} runs shared the
+machine with the language model during the main sweep, so these times are indicative, not
+controlled: averaged over their running time, an oracle run shared the machine with
+\rl{conc}{teacher_oracle}{mean} runs (itself included), an LLM-teacher run with
+\rl{conc}{teacher_llm}{mean} and a Reflexion run with \rl{conc}{teacher_llm_reflexion}{mean}.
+The ablations ran one at a time.}
+\label{tab:wall}
+\end{table}
+
+\paragraph{After the teacher is switched off.}
+On DoorKey 12--14 the teacher-taught students reach a peak of \rl{peak}{teacher_llm}{12-14}
+at \rl{peakat}{teacher_llm}{12-14} steps and then lose part of it once the teacher's
+weight reaches zero, half-way through the \rl{budget}{12-14}{steps}-step budget, ending at
+\rl{iqm}{teacher_llm}{12-14}; one of the seeds ends at zero, which is why the interval is so
+wide. LavaDoorKey shows a smaller drop of the same kind. The student acts alone from
+then on, and PPO's own updates, with the sparse reward and a small view, can move it away
+from what the teacher taught. A schedule that keeps a small weight was not part of this
+study's ablations; the constant schedule below keeps the full weight throughout.

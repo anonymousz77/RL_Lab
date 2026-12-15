@@ -1,0 +1,73 @@
+\section{Ablations}
+\label{sec:ablations}
+
+All ablations run on \rl{meta}{abl}{env}, the task on which the planner must reason
+about colours, with \rl{meta}{abl}{seeds} seeds each; each changes one setting of the
+LLM teacher or of Reflexion and is compared with the unablated main runs on the same task
+(Table~\ref{tab:ablations}). Because the unablated teacher already fails on this task, the
+ablations say more about what does not rescue a wrong teacher than about what makes a good
+one better.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\input{../results/paper/tab_ablations.tex}
+\caption{Ablations on \rl{meta}{abl}{env}: final teacher-off success (IQM, 95\% bootstrap
+interval), runs, LLM requests and backend calls per 1{,}000 steps, and mean minutes per
+run. The first row of each group is the unablated main configuration.}
+\label{tab:ablations}
+\end{table}
+
+\paragraph{Distillation schedule.}
+The main runs anneal the KL weight linearly from 1 to 0 over the first half of training.
+Keeping it at 1 throughout (\emph{constant}) gives \rl{abl}{teacher_llm-sched-constant}{colored},
+an exponential decay to a floor over the same horizon gives
+\rl{abl}{teacher_llm-sched-exponential}{colored}, and LLM4Teach's competence-triggered decay,
+which falls two or three times faster once the success rate of the last 100 training
+episodes passes 10\% or 30\%, gives
+\rl{abl}{teacher_llm-sched-adaptive}{colored}, against \rl{abl}{teacher_llm-reference}{colored}
+for the linear schedule. All four stay low and their intervals overlap: when the teacher's
+plans are wrong, how long the student is held to them changes little. With the constant
+schedule the student is never released from a teacher that is wrong in half of the
+decisive situations, and it ends no better.
+
+\paragraph{Planner size.}
+Replacing the 7B planner by Qwen2.5-3B-Instruct or Qwen2.5-1.5B-Instruct, at the same
+quantisation, raised final success from \rl{abl}{teacher_llm-reference}{colored} to
+\rl{abl}{teacher_llm-qwen-3b}{colored} and \rl{abl}{teacher_llm-qwen-1.5b}{colored}, intervals
+that do not overlap the 7B model's. The smaller models' average wrong-key share is only a
+little lower (\rl{wrongkey}{teacher_llm-qwen-3b}{first} and
+\rl{wrongkey}{teacher_llm-qwen-1.5b}{first} against \rl{wrongkey}{teacher_llm}{first},
+Table~\ref{tab:colour}), but fewer of their situations are mostly wrong
+(\rl{wrongkey}{teacher_llm-qwen-3b}{majority} against \rl{wrongkey}{teacher_llm}{majority})
+or entirely wrong (\rl{wrongkey}{teacher_llm-qwen-3b}{all} against
+\rl{wrongkey}{teacher_llm}{all}). We read this as which situations a planner gets wrong,
+and how confidently, mattering more than its average error, not as evidence that smaller
+models plan better in general: each size contributes one set of answers
+(Section~\ref{sec:limitations}). With Reflexion the 3B planner reached
+\rl{abl}{teacher_llm_reflexion-qwen-3b}{colored} and the 1.5B planner
+\rl{abl}{teacher_llm_reflexion-qwen-1.5b}{colored}; the 1.5B model's lessons made its plans
+worse (wrong-key share \rl{wrongkey}{teacher_llm_reflexion-qwen-1.5b}{first} before and
+\rl{wrongkey}{teacher_llm_reflexion-qwen-1.5b}{last} after).
+
+\paragraph{Memory size.}
+With room for one lesson instead of four, Reflexion reached
+\rl{abl}{teacher_llm_reflexion-memory-1}{colored}, and with room for eight
+\rl{abl}{teacher_llm_reflexion-memory-8}{colored}, against
+\rl{abl}{teacher_llm_reflexion-reference}{colored} with four. Success does not move, but
+cost does: with one slot nearly every new lesson replaces the stored one, the memory
+version changes each time and every situation is planned again, which made
+\rl{ablcalls}{teacher_llm_reflexion-memory-1}{colored} requests per 1{,}000 steps against
+\rl{ablcalls}{teacher_llm_reflexion-reference}{colored} with four slots and
+\rl{ablcalls}{teacher_llm_reflexion-memory-8}{colored} with eight.
+
+\paragraph{Response cache.}
+With the cache off every request reaches the model:
+\rl{ablbackend}{teacher_llm-cache-off}{colored} backend calls per 1{,}000 steps against
+\rl{ablbackend}{teacher_llm-reference}{colored} with it, while the number of requests is the
+same. Final success, \rl{abl}{teacher_llm-cache-off}{colored}, is unchanged. The sampling
+seed is fixed, but the local server's sampling is not exactly reproducible, and without
+the cache the answers differed in some situations; the overall wrong-key share came out the
+same, \rl{wrongkey}{teacher_llm-cache-off}{first} (Table~\ref{tab:colour}). In this setup
+the cache changes the cost, not what is taught.

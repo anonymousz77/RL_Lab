@@ -1,0 +1,126 @@
+\section{Method}
+\label{sec:method}
+
+The student is a single PPO learner \citep{schulman2017ppo} shared by every method. A
+teacher, when present, never selects an action: it supplies a target distribution
+$\piT(a \mid s)$ for each state the student visits, and the student is pulled towards it by
+an annealed KL term. Figure~\ref{fig:method} shows the pipeline.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  x=26mm, y=15mm,
+  box/.style={draw, rounded corners=1.5pt, align=center, font=\footnotesize, inner sep=3pt,
+    minimum height=9mm, minimum width=21mm},
+  llm/.style={box, fill=orange!12},
+  stu/.style={box, fill=green!10},
+  ref/.style={box, fill=blue!8},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  lab/.style={font=\scriptsize, text=black!70}
+]
+% Reflexion above the planner, teacher in the middle row, student below.
+\node[ref] (fail) at (2, 1.15) {failed episode};
+\node[ref] (refl) at (3, 1.15) {reflector (LLM)};
+\node[ref] (mem)  at (4, 1.15) {memory, $\le K$\\lessons};
+\node[box] (obs)  at (1, 0) {observation\\(seen map)};
+\node[box] (sym)  at (2, 0) {symbolic state};
+\node[box] (desc) at (3, 0) {description};
+\node[llm] (plan) at (4, 0) {LLM planner\\$n = 4$ samples};
+\node[llm] (gram) at (5, 0) {grammar\\check};
+\node[llm] (opt)  at (5, -1.15) {option policies\\(shortest path)};
+\node[llm] (pit)  at (4, -1.15) {$\piT(a \mid s)$,\\soft mixture};
+\node[stu, minimum width=32mm] (loss) at (2.75, -1.15) {$L_{\mathrm{PPO}} + \lambda(t)\,\mathrm{KL}(\piT \,\|\, \pith)$};
+\node[stu] (pith) at (1, -1.15) {student $\pith$\\acts};
+\draw[arr] (obs) -- (sym);
+\draw[arr] (sym) -- (desc);
+\draw[arr] (desc) -- (plan);
+\draw[arr] (plan) -- (gram);
+\draw[arr] (gram) -- node[lab, right] {plans} (opt);
+\draw[arr] (opt) -- (pit);
+\draw[arr] (pit) -- (loss);
+\draw[arr] (loss) -- (pith);
+\draw[arr] (pith) -- (obs);
+\draw[arr] (fail) -- (refl);
+\draw[arr] (refl) -- (mem);
+\draw[arr] (mem) -- node[lab, right] {lessons in the prompt} (plan);
+\draw[arr] (pith.west) -- ++(-0.12, 0) |- node[lab, above, pos=0.75] {unsuccessful episodes} (fail.west);
+\end{tikzpicture}
+\caption{The teacher (orange) turns what the student has seen into a short symbolic
+description, asks the LLM for plans over a fixed option vocabulary, validates them, and
+executes each plan's first unfinished option with a shortest-path policy; the mixture of
+those actions is $\piT$. The student (green) is trained by PPO plus an annealed KL term
+towards $\piT$ and is always the one acting. Reflexion (blue) turns failed episodes into
+short lessons that are placed in the planner's prompt.}
+\label{fig:method}
+\end{figure}
+
+\paragraph{Symbolic state and description.}
+From the observation alone (no privileged environment state) the teacher extracts the
+positions and colours of every key and door the agent has seen, the object it carries,
+seen lava, and its pose. It writes these as LLM4Teach's description, e.g.\
+\code{Agent sees <key>, <door>, holds <nothing>.}; colours are included only on the
+coloured task, where they matter \citep{zhou2024llm4teach}.
+
+\paragraph{Planner.}
+The planner's system prompt states the task rules (open the locked door; a door opens only
+with a key of its colour; one object can be held at a time), the option vocabulary, the
+reply format and one worked example. The model replies with JSON
+\code{\{"reasoning": \ldots, "plan": [\ldots]\}} under the backend's JSON-schema
+constrained decoding. Each reply is parsed by a grammar over the steps
+\code{explore}, \code{go to <o>}, \code{pick up <o>}, \code{open <o>} and
+\code{drop <o>} with a fixed object whitelist; a reply that does not parse is re-asked
+twice and otherwise replaced by the fallback plan \code{explore}. Four samples at
+temperature 0.7 are drawn per situation, and their empirical frequencies form a
+distribution over plans, LLM4Teach's ``soft'' teacher. Plans are stored in a table keyed
+by the description and the Reflexion memory version, so the model is asked again only when
+the student reaches a symbolic situation it has not planned for, or when the memory
+changes.
+
+\paragraph{Option policies and the teacher distribution.}
+Each plan step is an option \citep{sutton1999options} executed by a deterministic policy
+that uses the observation only: \code{go to <o>} is a breadth-first search over
+$(x, y, \text{direction})$ to a cell facing the object, with walls, closed doors, keys and
+lava not walkable; \code{pick up} and \code{open} act when facing the object and otherwise
+behave as \code{go to}; \code{explore} goes to the nearest pose whose view reveals an unseen
+tile. Completion is checked every step, and the teacher runs each plan's first unfinished
+step. With plans $p_i$ sampled with frequency $f_i$ and their actions $a_i(s)$,
+\begin{equation}
+  \piT(a \mid s) = (1 - \varepsilon) \sum_i f_i\, \mathbf{1}[a = a_i(s)] + \frac{\varepsilon}{|\mathcal{A}|},
+  \qquad \varepsilon = 0.01,
+\end{equation}
+where the uniform floor keeps the KL finite. The \emph{oracle teacher} replaces the LLM by
+hand-written rules that map the same symbolic state to the correct plan; everything else
+is identical, so it isolates the quality of the LLM's plans from the rest of the pipeline.
+
+\paragraph{Distillation.}
+The student minimises, per minibatch,
+\begin{equation}
+  L = L_{\mathrm{clip}} + c_v L_{V} - c_H\, \mathcal{H}(\pith) + \lambda(t)\, \mathrm{KL}\big(\piT(\cdot \mid s) \,\big\|\, \pith(\cdot \mid s)\big),
+\end{equation}
+with $\piT$ computed during rollout collection and stored with the transition
+\citep{rusu2016distillation,schmitt2018kickstarting}. The weight $\lambda$ falls linearly
+from 1 to 0 over the first half of the training budget; once it reaches 0 the teacher is
+no longer queried and the run continues as plain PPO. Every reported success rate is
+measured with the teacher off.
+
+\paragraph{Reflexion.}
+After an episode ends without success, a summary is kept: the sequence of distinct
+descriptions, the most likely teacher plan in each, notable events and the outcome. At
+most once every five PPO updates, and at most 60 times per run, the most recent summary is
+sent to a reflector prompt that returns one lesson of at most 30 words
+\citep{shinn2023reflexion}. The memory holds at most $K = 4$ lessons. A lesson whose
+token-set Jaccard similarity with a stored lesson is at least 0.6 is a duplicate and only
+refreshes that lesson; otherwise it is added, evicting the least recently confirmed lesson
+when the memory is full. The stored lessons are listed in the planner's system prompt, and
+the memory version, which changes only when the stored set changes, is part of the plan
+table's key.
+
+\paragraph{LLM gateway.}
+All model calls go through one gateway with a backend interface (Ollama,
+OpenAI-compatible servers and the Anthropic Messages API), a SQLite response cache keyed
+on a hash of the backend, model, messages, sampling parameters, schema and sample index,
+token-bucket rate limiting, retries with exponential backoff and jitter on timeouts and
+server errors, validation and re-asking, and per-run accounting of requests, backend calls,
+cache hits, tokens, latency and fallbacks. Only validated replies are cached. Because the
+sampling seed is fixed, the same prompt in a later run is served from the cache; the
+ablations measure the cost without it.
