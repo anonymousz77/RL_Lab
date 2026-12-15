@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from rl_lab.report.figures import ENV_LABEL, ENVS, METHOD_LABEL, METHODS
+from rl_lab.report.paper import tex
 from rl_lab.report.stats import format_ci, iqm, stratified_bootstrap_ci
 
 
@@ -17,7 +18,8 @@ def _write(df: pd.DataFrame, out: Path, stem: str, caption: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     df.to_csv(out / f"{stem}.csv", index=False)
     (out / f"{stem}.md").write_text(df.to_markdown(index=False) + "\n", encoding="utf-8")
-    latex = df.to_latex(index=False, escape=True, caption=caption, label=f"tab:{stem}")
+    # Cells are escaped by pandas; the caption is not, and "95%" would comment out the rest.
+    latex = df.to_latex(index=False, escape=True, caption=tex(caption), label=f"tab:{stem}")
     (out / f"{stem}.tex").write_text(latex, encoding="utf-8")
     (out / f"{stem}.json").write_text(
         json.dumps(df.to_dict(orient="records"), indent=1, default=float), encoding="utf-8"
@@ -128,7 +130,7 @@ def wall_clock(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
         df,
         out,
         "wall_clock",
-        "Mean wall-clock minutes per run. Runs shared one laptop RTX 4060 with two to four concurrent runs, so wall-clock is indicative, not a controlled timing.",
+        "Mean wall-clock minutes per run. Runs shared one laptop RTX 4060 with one to four concurrent runs and the language model, so wall-clock is indicative, not a controlled timing.",
     )
     return df
 

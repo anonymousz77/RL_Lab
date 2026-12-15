@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from rl_lab.report import figures, tables
+from rl_lab.report import figures, paper, tables
 from rl_lab.report.collect import build_registry, collect_runs
 from rl_lab.report.site import site_summary
 from rl_lab.report.stats import bootstrap_ci_matrix
@@ -30,13 +30,17 @@ def build_report(results: Path, runs: Path | None = None, collect: bool = False)
         for theme in (figures.LIGHT, figures.DARK):
             figures.plot_learning_curves(curves, fig_dir, theme)
             figures.plot_final(registry, fig_dir, theme)
+        # Page-width grid for the paper (light only).
+        figures.plot_learning_curves(
+            curves, fig_dir, figures.LIGHT, ncols=3, stem="learning_curves_paper"
+        )
         tables.final_success(registry, tab_dir)
         tables.sample_efficiency(registry, tab_dir)
         tables.llm_cost(registry, tab_dir)
         tables.wall_clock(registry, tab_dir)
     else:
         print("[report] no runs from the main sweep yet; main figures and tables skipped")
-    tables.legacy_table(Path.cwd(), tab_dir)
+    legacy = tables.legacy_table(Path.cwd(), tab_dir)
     tables.sensitivity(registry, tab_dir)
     _, ablation_points = tables.ablations(registry, tab_dir)
     if ablation_points:
@@ -49,6 +53,14 @@ def build_report(results: Path, runs: Path | None = None, collect: bool = False)
                 theme,
             )
     write_site_data(curves, registry, results / "site")
+    if curves:
+        paper.write_paper(
+            site_summary(registry),
+            registry,
+            results / "paper",
+            configs=Path.cwd() / "configs" if (Path.cwd() / "configs").is_dir() else None,
+            legacy=legacy,
+        )
     print(f"[report] {len(registry)} runs -> {fig_dir} and {tab_dir}")
 
 
