@@ -206,3 +206,37 @@ def test_colour_errors_reads_the_decisive_situations(tmp_path: Path) -> None:
     events.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
     assert colour_errors(events) == [0.75]
     assert colour_errors(events, last=True) == [0.0]
+
+
+def test_reflexion_numbers_count_outcomes_and_colour_lessons(tmp_path: Path) -> None:
+    from rl_lab.report.paper import Numbers, reflexion_numbers
+
+    run = tmp_path / "main/teacher_llm_reflexion/colored/s1"
+    run.mkdir(parents=True)
+    rows = [
+        {"kind": "reflection", "outcome": "added", "lesson": "Use the blue key on the blue door."},
+        {"kind": "reflection", "outcome": "evicted", "lesson": "Avoid redundant key pickups."},
+        {"kind": "reflection", "outcome": "duplicate", "lesson": "Use the matching key."},
+        {"kind": "reflection", "outcome": "rejected", "lesson": None},
+        {"kind": "plan", "description": "x", "plans": []},
+    ]
+    (run / "events.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    registry = pd.DataFrame(
+        [
+            {
+                "run_id": "main/teacher_llm_reflexion/colored/s1",
+                "sweep": "main",
+                "method": "teacher_llm_reflexion",
+                "env": "colored",
+            }
+        ]
+    )
+    nums = Numbers()
+    reflexion_numbers(nums, registry, tmp_path)
+    tex_out = nums.tex()
+    assert "rl@refl@all@n\\endcsname{4}" in tex_out
+    assert "rl@refl@changed@share\\endcsname{50\\%}" in tex_out
+    # "redundant" must not count as naming the colour red; the duplicate is not stored.
+    assert "rl@refl@colored@stored\\endcsname{2}" in tex_out
+    assert "rl@refl@colored@colour\\endcsname{1}" in tex_out
+    assert "rl@refl@colored@match\\endcsname{0}" in tex_out

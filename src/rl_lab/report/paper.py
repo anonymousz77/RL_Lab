@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -170,12 +171,12 @@ RIGHT_STEPS = frozenset(
     {"pick up <blue key>", "go to <blue key>", "open <blue door>", "go to <blue door>"}
 )
 COLOUR_GROUPS = (
-    "teacher_llm",
-    "teacher_llm_reflexion",
-    "teacher_llm-qwen-3b",
-    "teacher_llm-qwen-1.5b",
-    "teacher_llm_reflexion-qwen-3b",
-    "teacher_llm_reflexion-qwen-1.5b",
+    ("teacher_llm", "Qwen2.5 7B"),
+    ("teacher_llm-qwen-3b", "Qwen2.5 3B"),
+    ("teacher_llm-qwen-1.5b", "Qwen2.5 1.5B"),
+    ("teacher_llm_reflexion", "Qwen2.5 7B + Reflexion"),
+    ("teacher_llm_reflexion-qwen-3b", "Qwen2.5 3B + Reflexion"),
+    ("teacher_llm_reflexion-qwen-1.5b", "Qwen2.5 1.5B + Reflexion"),
 )
 
 
@@ -202,6 +203,107 @@ def colour_errors(events: Path, last: bool = False) -> list[float]:
             ev = evs[-1] if last else evs[0]
             out.append(float(sum(p["p"] for p in ev["plans"] if wrong_key(p["plan"]))))
     return out
+
+
+def colour_table(nums: Numbers, registry: pd.DataFrame, runs: Path) -> str | None:
+    """Per planner on ColoredDoorKey: how often its plans head for the wrong key once the
+    blue door is known, next to the final teacher-off success of the runs it taught."""
+    colored = registry[registry["env"] == ABLATION_ENV]
+    rows: list[list[str]] = []
+    groups: list[int] = []
+    sizes: set[int] = set()
+    for label, name in COLOUR_GROUPS:
+        group = colored[colored["label"] == label]
+        paths = [runs / str(r) / "events.jsonl" for r in group["run_id"]]
+        paths = [p for p in paths if p.exists()]
+        if not paths:
+            continue
+        first = [x for p in paths for x in colour_errors(p)]
+        last = [x for p in paths for x in colour_errors(p, last=True)]
+        if not first:
+            continue
+        sizes.add(len(first) // len(paths))
+        mean_first, mean_last = sum(first) / len(first), sum(last) / len(last)
+        majority = sum(x > 0.5 for x in first) / len(first)
+        every = sum(x >= 1.0 - 1e-9 for x in first) / len(first)
+        iqm_, lo, hi = stratified_bootstrap_ci({ABLATION_ENV: group["final_success"].tolist()})
+        nums.set("wrongkey", label, "first", f2(mean_first))
+        nums.set("wrongkey", label, "last", f2(mean_last))
+        nums.set("wrongkey", label, "majority", pct(majority))
+        nums.set("wrongkey", label, "all", pct(every))
+        nums.set("colour", label, "final", ci_text({"iqm": iqm_, "lo": lo, "hi": hi}))
+        reflexion = "reflexion" in label
+        if reflexion and not groups and rows:
+            groups.append(len(rows))
+        rows.append(
+            [
+                tex(name),
+                f2(mean_first),
+                f2(mean_last) if reflexion else "--",
+                pct(majority),
+                pct(every),
+                ci_cell({"iqm": iqm_, "lo": lo, "hi": hi}),
+            ]
+        )
+    if not rows:
+        return None
+    nums.set("wrongkey", "situations", "n", str(max(sizes)))
+    return _tabular(
+        "lrrrrc",
+        [
+            "Planner",
+            "\\shortstack{Wrong-key\\\\share}",
+            "\\shortstack{after\\\\lessons}",
+            "\\shortstack{Mostly\\\\wrong}",
+            "\\shortstack{All\\\\wrong}",
+            "Final success",
+        ],
+        rows,
+        groups=groups,
+    )
+
+
+COLOUR_WORD = re.compile(r"\b(blue|red)\b", re.IGNORECASE)
+MATCH_WORD = re.compile(r"\bmatch|\bsame colou?r|\bcorrect key|\bright key", re.IGNORECASE)
+
+
+def reflexion_numbers(nums: Numbers, registry: pd.DataFrame, runs: Path) -> None:
+    """What the reflector did in the main Reflexion runs: how many reflections, what the
+    memory did with them, and on ColoredDoorKey whether stored lessons name the colour rule."""
+    group = registry[
+        (registry["sweep"] == MAIN_SWEEP) & (registry["method"] == "teacher_llm_reflexion")
+    ]
+    outcomes: dict[str, int] = {}
+    stored = colour = match = 0
+    for run_id, env in zip(group["run_id"], group["env"], strict=True):
+        path = runs / str(run_id) / "events.jsonl"
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            e = json.loads(line)
+            if e["kind"] != "reflection":
+                continue
+            outcome = str(e.get("outcome"))
+            outcomes[outcome] = outcomes.get(outcome, 0) + 1
+            lesson = e.get("lesson")
+            if env == ABLATION_ENV and outcome in ("added", "evicted") and lesson:
+                stored += 1
+                colour += bool(COLOUR_WORD.search(lesson))
+                match += bool(MATCH_WORD.search(lesson))
+    total = sum(outcomes.values())
+    if not total:
+        return
+    nums.set("refl", "all", "n", f"{total:,}".replace(",", "{,}"))
+    nums.set("refl", "runs", "n", str(len(group)))
+    for outcome in ("added", "evicted", "duplicate", "rejected"):
+        k = outcomes.get(outcome, 0)
+        nums.set("refl", outcome, "n", f"{k:,}".replace(",", "{,}"))
+        nums.set("refl", outcome, "share", pct(k / total))
+    changed = outcomes.get("added", 0) + outcomes.get("evicted", 0)
+    nums.set("refl", "changed", "share", pct(changed / total))
+    nums.set("refl", "colored", "stored", str(stored))
+    nums.set("refl", "colored", "colour", str(colour))
+    nums.set("refl", "colored", "match", str(match))
 
 
 def _curve_iqm(frame: pd.DataFrame) -> pd.Series:
@@ -545,21 +647,10 @@ def write_paper(
     if curves:
         curve_numbers(nums, curves)
     if runs is not None:
-        colored = registry[registry["env"] == ABLATION_ENV]
-        sizes = set()
-        for label in COLOUR_GROUPS:
-            ids = colored[colored["label"] == label]["run_id"]
-            paths = [runs / str(r) / "events.jsonl" for r in ids]
-            paths = [p for p in paths if p.exists()]
-            if not paths:
-                continue
-            for when in ("first", "last"):
-                masses = [x for p in paths for x in colour_errors(p, last=when == "last")]
-                if masses:
-                    sizes.add(len(masses) // len(paths))
-                    nums.set("wrongkey", label, when, f2(sum(masses) / len(masses)))
-        if sizes:
-            nums.set("wrongkey", "situations", "n", str(max(sizes)))
+        reflexion_numbers(nums, registry, runs)
+        table = colour_table(nums, registry, runs)
+        if table:
+            files["tab_colour.tex"] = table
     if configs is not None:
         files["tab_hparams.tex"] = hparams_table(configs)
     if legacy is not None and not legacy.empty:

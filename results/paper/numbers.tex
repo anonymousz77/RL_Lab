@@ -75,6 +75,12 @@
 \expandafter\def\csname rl@callsrange@teacher_llm@min\endcsname{0.01}
 \expandafter\def\csname rl@callsrange@teacher_llm_reflexion@max\endcsname{2.11}
 \expandafter\def\csname rl@callsrange@teacher_llm_reflexion@min\endcsname{0.42}
+\expandafter\def\csname rl@colour@teacher_llm@final\endcsname{0.10 [0.05, 0.15]}
+\expandafter\def\csname rl@colour@teacher_llm-qwen-1.5b@final\endcsname{0.34 [0.24, 0.41]}
+\expandafter\def\csname rl@colour@teacher_llm-qwen-3b@final\endcsname{0.29 [0.25, 0.34]}
+\expandafter\def\csname rl@colour@teacher_llm_reflexion@final\endcsname{0.11 [0.05, 0.17]}
+\expandafter\def\csname rl@colour@teacher_llm_reflexion-qwen-1.5b@final\endcsname{0.19 [0.07, 0.27]}
+\expandafter\def\csname rl@colour@teacher_llm_reflexion-qwen-3b@final\endcsname{0.35 [0.32, 0.40]}
 \expandafter\def\csname rl@eff50@ppo@12-14\endcsname{never (0/5)}
 \expandafter\def\csname rl@eff50@ppo@8x8\endcsname{never (0/5)}
 \expandafter\def\csname rl@eff50@ppo@colored\endcsname{never (0/5)}
@@ -380,6 +386,20 @@
 \expandafter\def\csname rl@poi@teacher_oracle@teacher_llm\endcsname{0.60 [0.46, 0.73]}
 \expandafter\def\csname rl@ratio@reflexion@max\endcsname{38}
 \expandafter\def\csname rl@ratio@reflexion@min\endcsname{29}
+\expandafter\def\csname rl@refl@added@n\endcsname{100}
+\expandafter\def\csname rl@refl@added@share\endcsname{8\%}
+\expandafter\def\csname rl@refl@all@n\endcsname{1{,}229}
+\expandafter\def\csname rl@refl@changed@share\endcsname{64\%}
+\expandafter\def\csname rl@refl@colored@colour\endcsname{10}
+\expandafter\def\csname rl@refl@colored@match\endcsname{44}
+\expandafter\def\csname rl@refl@colored@stored\endcsname{142}
+\expandafter\def\csname rl@refl@duplicate@n\endcsname{448}
+\expandafter\def\csname rl@refl@duplicate@share\endcsname{36\%}
+\expandafter\def\csname rl@refl@evicted@n\endcsname{681}
+\expandafter\def\csname rl@refl@evicted@share\endcsname{55\%}
+\expandafter\def\csname rl@refl@rejected@n\endcsname{0}
+\expandafter\def\csname rl@refl@rejected@share\endcsname{0\%}
+\expandafter\def\csname rl@refl@runs@n\endcsname{25}
 \expandafter\def\csname rl@same@12-14@seeds\endcsname{5}
 \expandafter\def\csname rl@same@8x8@seeds\endcsname{5}
 \expandafter\def\csname rl@same@colored@seeds\endcsname{0}
@@ -441,15 +461,27 @@
 \expandafter\def\csname rl@wall@teacher_oracle@lava\endcsname{14}
 \expandafter\def\csname rl@wall@teacher_oracle@simple\endcsname{13}
 \expandafter\def\csname rl@wrongkey@situations@n\endcsname{6}
+\expandafter\def\csname rl@wrongkey@teacher_llm@all\endcsname{33\%}
 \expandafter\def\csname rl@wrongkey@teacher_llm@first\endcsname{0.46}
 \expandafter\def\csname rl@wrongkey@teacher_llm@last\endcsname{0.46}
+\expandafter\def\csname rl@wrongkey@teacher_llm@majority\endcsname{50\%}
+\expandafter\def\csname rl@wrongkey@teacher_llm-qwen-1.5b@all\endcsname{17\%}
 \expandafter\def\csname rl@wrongkey@teacher_llm-qwen-1.5b@first\endcsname{0.42}
 \expandafter\def\csname rl@wrongkey@teacher_llm-qwen-1.5b@last\endcsname{0.42}
+\expandafter\def\csname rl@wrongkey@teacher_llm-qwen-1.5b@majority\endcsname{33\%}
+\expandafter\def\csname rl@wrongkey@teacher_llm-qwen-3b@all\endcsname{17\%}
 \expandafter\def\csname rl@wrongkey@teacher_llm-qwen-3b@first\endcsname{0.38}
 \expandafter\def\csname rl@wrongkey@teacher_llm-qwen-3b@last\endcsname{0.38}
+\expandafter\def\csname rl@wrongkey@teacher_llm-qwen-3b@majority\endcsname{33\%}
+\expandafter\def\csname rl@wrongkey@teacher_llm_reflexion@all\endcsname{33\%}
 \expandafter\def\csname rl@wrongkey@teacher_llm_reflexion@first\endcsname{0.46}
 \expandafter\def\csname rl@wrongkey@teacher_llm_reflexion@last\endcsname{0.40}
+\expandafter\def\csname rl@wrongkey@teacher_llm_reflexion@majority\endcsname{50\%}
+\expandafter\def\csname rl@wrongkey@teacher_llm_reflexion-qwen-1.5b@all\endcsname{17\%}
 \expandafter\def\csname rl@wrongkey@teacher_llm_reflexion-qwen-1.5b@first\endcsname{0.42}
 \expandafter\def\csname rl@wrongkey@teacher_llm_reflexion-qwen-1.5b@last\endcsname{0.60}
+\expandafter\def\csname rl@wrongkey@teacher_llm_reflexion-qwen-1.5b@majority\endcsname{33\%}
+\expandafter\def\csname rl@wrongkey@teacher_llm_reflexion-qwen-3b@all\endcsname{17\%}
 \expandafter\def\csname rl@wrongkey@teacher_llm_reflexion-qwen-3b@first\endcsname{0.38}
 \expandafter\def\csname rl@wrongkey@teacher_llm_reflexion-qwen-3b@last\endcsname{0.33}
+\expandafter\def\csname rl@wrongkey@teacher_llm_reflexion-qwen-3b@majority\endcsname{33\%}
