@@ -21,6 +21,27 @@ All notable changes to this project are documented here. The format follows
 - Resumable process-pool sweep runner, run manifests, results registry, IQM + stratified
   bootstrap statistics, figures and tables from one command, ONNX export.
 - Design document and ADRs 0001–0011, CI, Dockerfile, Makefile.
+- Memory-aware sweep admission: runs start only while free RAM and Windows commit
+  headroom stay above configurable floors, with the language model server's footprint
+  reserved.
+- Results of the full study, committed with their raw outputs: 150 main runs (6 methods ×
+  5 tasks × 5 seeds), 50 ablation runs on ColoredDoorKey and 75 learning-rate sensitivity
+  runs, with the registry, figures, tables and site data `rl-lab report` builds from them.
+- `rl-lab report` also writes the paper's inputs: one LaTeX macro per reported number,
+  generated table bodies, probability of improvement, the ColoredDoorKey planner-error
+  analysis, Reflexion memory statistics and measured run concurrency.
+- Technical report (`paper/report.pdf`, LaTeX sources in `paper/`).
+- Research site (`site/`): TypeScript port of the DoorKey family with step parity against
+  Python, ONNX Runtime Web replay of the trained policies (PPO, LLM teacher, LLM teacher
+  with Reflexion) checked against every recorded greedy episode, a training log of planner
+  calls and reflections synced to the replay, interactive learning curves, the method
+  diagram, results and ablation tables and the PDF; Playwright and Lighthouse checks in CI.
+- Tests that the committed runs are exactly the runs the sweep files define, with matching
+  configurations.
+
+### Fixed
+- Table captions are LaTeX-escaped ("95%" no longer comments out the rest of the line).
+- Figures are byte-stable across report runs (no embedded dates, fixed SVG id salt).
 
 ### Changed
 - The original PPO-only baseline moved unchanged to `legacy/`.

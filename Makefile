@@ -1,5 +1,5 @@
 # Common tasks. Requires uv (https://docs.astral.sh/uv/).
-.PHONY: install lint typecheck test test-all audit smoke sweep-main sweep-ablations report export paper site docker docker-smoke clean
+.PHONY: install lint typecheck test test-all audit smoke sweep-main sweep-ablations sweep-baselines report export paper site docker docker-smoke clean
 
 PY := uv run
 
@@ -33,6 +33,9 @@ sweep-main:         ## the 150-run main comparison (hours; resumable; workers ad
 
 sweep-ablations:
 	$(PY) rl-lab sweep configs/sweeps/ablations.yaml --workers 8 --llm-workers 3
+
+sweep-baselines:    ## learning-rate sensitivity runs (report Appendix B)
+	$(PY) rl-lab sweep configs/sweeps/baselines.yaml --workers 8
 
 report:             ## collect finished runs and rebuild every figure and table
 	$(PY) rl-lab report --collect
