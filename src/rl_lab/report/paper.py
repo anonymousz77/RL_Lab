@@ -319,6 +319,8 @@ def run_intervals(registry: pd.DataFrame, runs: Path) -> list[tuple[str, str, fl
         if not path.exists():
             continue
         m = json.loads(path.read_text(encoding="utf-8"))
+        if not m.get("updated_at") or m.get("wall_clock_s") is None:
+            continue
         end = pd.Timestamp(m["updated_at"]).timestamp()
         out.append((str(sweep), str(method), end - float(m["wall_clock_s"]), end))
     return out
