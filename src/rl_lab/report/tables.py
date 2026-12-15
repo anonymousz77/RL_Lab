@@ -17,10 +17,12 @@ from rl_lab.report.stats import format_ci, iqm, stratified_bootstrap_ci
 def _write(df: pd.DataFrame, out: Path, stem: str, caption: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     df.to_csv(out / f"{stem}.csv", index=False)
-    (out / f"{stem}.md").write_text(df.to_markdown(index=False) + "\n", encoding="utf-8")
+    (out / f"{stem}.md").write_text(
+        df.to_markdown(index=False) + "\n", encoding="utf-8", newline="\n"
+    )
     # Cells are escaped by pandas; the caption is not, and "95%" would comment out the rest.
     latex = df.to_latex(index=False, escape=True, caption=tex(caption), label=f"tab:{stem}")
-    (out / f"{stem}.tex").write_text(latex, encoding="utf-8")
+    (out / f"{stem}.tex").write_text(latex, encoding="utf-8", newline="\n")
     (out / f"{stem}.json").write_text(
         json.dumps(df.to_dict(orient="records"), indent=1, default=float), encoding="utf-8"
     )
