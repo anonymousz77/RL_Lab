@@ -403,8 +403,8 @@
           </p>
         </div>
         <pre class="code" tabindex="0"><code>git clone {{site:repo}} &amp;&amp; cd RL_Lab
-uv sync --locked                         # Python 3.11, PyTorch, MiniGrid
-ollama pull qwen2.5:7b-instruct          # the teacher's model, served locally
+uv sync --locked                                    # Python 3.11, PyTorch, MiniGrid
+ollama pull qwen2.5:7b-instruct                     # the teacher's model, served locally
 
 uv run rl-lab train --config configs/methods/teacher_llm.yaml --env colored --seed 1
 uv run rl-lab sweep configs/sweeps/main.yaml        # 6 methods x 5 tasks x 5 seeds
