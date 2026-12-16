@@ -49,9 +49,10 @@ class ReplayMissError(RuntimeError):
             situation = situation[:157] + "..."
         super().__init__(
             f"replay table {what} for this {purpose} request (sample {sample_idx}, key "
-            f"{key[:12]}): {situation!r}. The run reached a situation that no committed run "
-            "reached, so there is no recorded answer to replay; run it without replay to ask "
-            "the live model (its answers will then be new, not the committed ones)."
+            f"{key[:12]}): {situation!r}. No committed run made this request: on other hardware "
+            "or library versions the training numerics, and with them the situations and failed "
+            "episodes, can differ. Run without --replay to ask the live model instead (its "
+            "answers are then new, not the committed ones)."
         )
         self.purpose = purpose
         self.key = key
