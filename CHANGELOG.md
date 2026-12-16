@@ -48,6 +48,8 @@ site at https://rllab.vercel.app.
   the same values the PDF prints, and a missing value fails the build.
 - `site/DESIGN.md` (the site's design system), `robots.txt` and `sitemap.xml` for the
   canonical origin.
+- Lighthouse budgets measured on the production site after every production deployment,
+  weekly and on demand (`.github/workflows/lighthouse-production.yml`).
 
 ### Fixed
 - Table captions are LaTeX-escaped ("95%" no longer comments out the rest of the line).

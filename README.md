@@ -190,8 +190,9 @@ make site                  # npm ci + build the research site
 
 CI runs lint, types, tests and a CPU smoke sweep, the Docker build and smoke run, a secret
 scan, and the site's type check, unit and ONNX parity tests, end-to-end tests at three
-viewport widths and Lighthouse budgets. See [CONTRIBUTING.md](CONTRIBUTING.md) and
-[SECURITY.md](SECURITY.md).
+viewport widths and Lighthouse budgets. The same Lighthouse budgets are measured on the
+production site after every production deployment and weekly. See
+[CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Credits and license
 
