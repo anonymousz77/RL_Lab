@@ -20,6 +20,11 @@ All notable changes to this project are documented here. The format follows
   environment and on the locked CPU environment, each compared with the committed run.
 - README section "Exact environment and GPU": what produced the results (torch
   2.14.1+cu126 on CUDA) and how to install it, since the lock file gives the CPU build.
+- Tests behind the `slow`, `perf` and `ollama` markers, which were declared but unused: the
+  README quick start reaches its stated success (`make test-slow`), throughput budgets for
+  vector-env stepping and PPO and oracle-teacher rollouts (`make test-perf`, also run in
+  CI), and live planner and reflector round trips through a local Ollama server
+  (`make test-ollama`). Selected without a server, the live tests fail rather than skip.
 
 ### Fixed
 - The README and the report claimed the LLM-teacher runs reproduce from the configs and
@@ -28,6 +33,10 @@ All notable changes to this project are documented here. The format follows
   0.04 to 0.18 in an independent rerun). Both now say so and point to `--replay`.
 - ADR-0010 said the network was trained on the CPU; the runs trained on the GPU (ADR-0005).
   CONTRIBUTING and the Dockerfile now point to the README's environment section.
+- The quick start trained the oracle teacher for 200k steps. `--steps` also shortens the
+  teacher's anneal, so the student was on its own after 100k steps and ended near zero
+  success. It now trains 400k steps, which ends at 0.90 on a laptop CPU, and the README
+  states that result; the study's runs are unchanged.
 - Every success rate the README, site and report give samples the student's actions from
   its policy, and none of them said so; the greedy (most likely action) success, recorded in
   every run's final evaluation, was not reported. Every table and figure caption now says
