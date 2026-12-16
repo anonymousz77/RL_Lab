@@ -3,7 +3,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const SHOTS = ".impeccable/review";
+// Full-page screenshots for review; test-results/ is Playwright's own git-ignored output folder.
+const SHOTS = "test-results/screenshots";
 
 async function noConsoleErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];
