@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The production Lighthouse workflow kept no reports: `upload-artifact` skips hidden
+  folders by default, and the reports are written to `site/.lighthouseci/`. The step now
+  includes hidden files, so each run's mobile and desktop reports are kept for 30 days.
+
 ## [1.0.1] - 2026-12-16
 
 Fixes from an independent review of 1.0.0. The runs, models and results are unchanged;

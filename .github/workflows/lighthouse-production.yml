@@ -44,4 +44,6 @@ jobs:
         with:
           name: lighthouse-production
           path: site/.lighthouseci/
+          # The folder name starts with a dot, and upload-artifact skips hidden files by default.
+          include-hidden-files: true
           retention-days: 30
