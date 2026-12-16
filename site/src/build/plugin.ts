@@ -31,14 +31,15 @@ export interface SiteContext {
   repoUrl: string;
 }
 
-function liveMegabytes(root: string, manifest: DemoManifest): number {
+/** Megabytes live mode downloads: the runtime plus one policy per demo panel, for the largest task. */
+export function liveMegabytes(root: string, manifest: DemoManifest): number {
   const wasm = path.join(root, "node_modules", "onnxruntime-web", "dist", "ort-wasm-simd-threaded.wasm");
   const runtime = fs.existsSync(wasm) ? fs.statSync(wasm).size : 0;
-  // A task's live mode loads one model per panel; report the largest task.
   const perTask = Object.values(manifest.envs).map((e) =>
-    Object.values(e.models).reduce((sum, m) => {
-      const f = path.join(root, "public", "data", m.file);
-      return sum + (fs.existsSync(f) ? fs.statSync(f).size : 0);
+    DEMO_METHODS.reduce((sum, method) => {
+      const m = e.models[method];
+      const f = m ? path.join(root, "public", "data", m.file) : "";
+      return sum + (f && fs.existsSync(f) ? fs.statSync(f).size : 0);
     }, 0),
   );
   return (runtime + Math.max(0, ...perTask)) / 1e6;

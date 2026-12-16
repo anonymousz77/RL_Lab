@@ -1,9 +1,12 @@
-// The page template: every number token must resolve, from the same file the paper reads, or the
-// build fails rather than ship a placeholder.
+// Build-time checks: every number token in the page resolves from the file the paper reads (or the
+// build fails rather than ship a placeholder), the crawler files, the demo export's completeness and
+// download size, and the status lines live mode and the 404 page show.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderPage, robotsTxt, sitemapXml, type SiteContext } from "../src/build/plugin.ts";
+import { liveMegabytes, renderPage, robotsTxt, sitemapXml, type SiteContext } from "../src/build/plugin.ts";
+import type { DemoManifest, EnvDemo } from "../src/demo/types.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -74,5 +77,34 @@ describe("crawler files", () => {
     const xml = sitemapXml("https://example.test");
     expect(xml).toContain("<loc>https://example.test/</loc>");
     expect(xml).toContain("<loc>https://example.test/rl-lab-report.pdf</loc>");
+  });
+});
+
+function envDemo(models: string[], traces: EnvDemo["traces"]): EnvDemo {
+  const episode = { greedy: { actions: [0] }, sampled: { actions: [0] } };
+  return {
+    runs: {},
+    models: Object.fromEntries(models.map((m) => [m, { file: `models/simple-${m}.onnx` }])),
+    layouts: [{ episodes: Object.fromEntries(models.map((m) => [m, episode])) }],
+    traces,
+  } as unknown as EnvDemo;
+}
+
+describe("live-mode download size", () => {
+  it("counts only the policies live mode loads", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "rl-lab-site-"));
+    const models = path.join(root, "public", "data", "models");
+    fs.mkdirSync(models, { recursive: true });
+    const sizes: Record<string, number> = {
+      ppo: 1e6,
+      teacher_llm: 2e6,
+      teacher_llm_reflexion: 3e6,
+      teacher_oracle: 4e6,
+    };
+    for (const [m, n] of Object.entries(sizes))
+      fs.writeFileSync(path.join(models, `simple-${m}.onnx`), Buffer.alloc(n));
+    const manifest = { envs: { simple: envDemo(Object.keys(sizes), undefined) } } as DemoManifest;
+    expect(liveMegabytes(root, manifest)).toBeCloseTo(6, 6);
+    fs.rmSync(root, { recursive: true, force: true });
   });
 });
