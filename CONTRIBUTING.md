@@ -3,7 +3,7 @@
 ## Setup
 ```bash
 uv sync            # Python 3.11+, creates .venv with the CPU build of torch
-make test          # fast suite
+make test          # fast suite (CI also runs make test-perf)
 make lint typecheck
 ```
 The committed results were trained with the CUDA build of torch 2.14.1, not the locked CPU
@@ -14,6 +14,8 @@ build; to rerun them exactly, follow
 ## Workflow
 - Branch from `main`, open a pull request, keep commits small and use
   [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` …).
+- Before a change to training, the teacher or the gateway, also run `make test-slow` (the
+  quick start still learns) and, with Ollama running, `make test-ollama`.
 - CI must be green (ruff, mypy strict, pytest, smoke sweep, Docker build, secret scan,
   site build and parity tests) before a squash merge.
 - Any change that alters results must not edit numbers by hand: re-run the affected

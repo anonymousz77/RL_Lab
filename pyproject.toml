@@ -124,9 +124,9 @@ pythonpath = ["."]
 addopts = "-ra --strict-markers"
 timeout = 600
 markers = [
-  "slow: long-running tests (deselect with -m 'not slow')",
-  "perf: performance budget checks",
-  "ollama: requires a running local Ollama server with qwen2.5 models",
+  "slow: long-running tests, e.g. the README quick start (make test-slow; not in CI)",
+  "perf: throughput budgets for env stepping and rollouts (make test-perf; CI runs them)",
+  "ollama: live round trips through a local Ollama server with qwen2.5:7b-instruct (make test-ollama; not in CI)",
 ]
 filterwarnings = [
   "ignore::DeprecationWarning:pygame.*",
