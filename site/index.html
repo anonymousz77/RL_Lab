@@ -73,13 +73,15 @@
             sends the agent for the wrong one, and Reflexion's lessons did not fix that.
           </p>
           <p class="answer">
-            Pooled over five tasks with the teacher switched off, the LLM-taught student ends at
-            <strong>{{final:teacher_llm:all}}</strong>, the Reflexion variant at
+            Pooled over five tasks with the teacher switched off and actions sampled from the policy, the LLM-taught
+            student ends at <strong>{{final:teacher_llm:all}}</strong>, the Reflexion variant at
             <strong>{{final:teacher_llm_reflexion:all}}</strong> and plain PPO at <strong>{{final:ppo:all}}</strong>.
+            Always taking the most likely action, the LLM-taught student reaches {{n:greedy:teacher_llm:all}}.
           </p>
           <p class="provenance">
             {{meta:main_runs}} training runs, {{meta:seeds}} seeds per method and task, interquartile mean with 95%
-            stratified bootstrap intervals. Code at commit <code>{{meta:sha}}</code>.
+            stratified bootstrap intervals; every success rate samples the student's actions unless it says greedy.
+            Trained at commits <code>{{meta:sha}}</code>.
           </p>
         </div>
         <div class="masthead-table">
@@ -144,9 +146,11 @@
             <h3 class="finding-claim">Reflexion multiplied the calls and bought nothing reliable</h3>
             <p class="finding-body">
               A Reflexion run beats an LLM-teacher run on the same task with probability
-              {{n:poi:teacher_llm_reflexion:teacher_llm}}. Its memory kept turning over: {{n:refl:changed:share}} of
-              {{n:refl:all:n}} reflections replaced a stored lesson, which changes the prompt and sends every
-              situation back to the planner. On ColoredDoorKey only {{n:refl:colored:colour}} of
+              {{n:poi:teacher_llm_reflexion:teacher_llm}}. Its memory kept turning over: of {{n:refl:all:n}}
+              reflections, {{n:refl:evicted:n}} ({{n:refl:evicted:share}}) evicted an older lesson and
+              {{n:refl:added:n}} ({{n:refl:added:share}}) filled a free slot, so {{n:refl:changed:share}} changed the
+              memory; the rest repeated a stored lesson. Each change alters the prompt and sends every situation back
+              to the planner. On ColoredDoorKey only {{n:refl:colored:colour}} of
               {{n:refl:colored:stored}} stored lessons named a colour at all.
             </p>
             <div class="finding-figure">
@@ -287,8 +291,8 @@
         <h2 id="results-h">Results</h2>
         <div class="prose">
           <p>
-            Curves show the success rate of 32 teacher-off evaluation episodes every 20,480 steps, as the
-            interquartile mean over seeds with a 95% bootstrap band. Choose a task above the chart and the methods to
+            Curves show the success rate of 32 teacher-off evaluation episodes every 20,480 steps, with actions
+            sampled from the policy, as the interquartile mean over seeds with a 95% bootstrap band. Choose a task above the chart and the methods to
             draw in colour; the others stay as grey context lines. On every task except Colored, the oracle's line
             lies exactly under the LLM teacher's: the runs are identical seed for seed.
           </p>
@@ -438,7 +442,7 @@ make paper                                          # the PDF, with tectonic</co
 
     <footer class="footer">
       <span class="wordmark small"><span class="wordmark-bullet" aria-hidden="true"></span>RL_Lab</span>
-      <span>Apache-2.0 · commit <code>{{meta:sha}}</code></span>
+      <span>Apache-2.0 · training commits <code>{{meta:sha}}</code></span>
       <a href="#title">Back to top</a>
     </footer>
   </body>

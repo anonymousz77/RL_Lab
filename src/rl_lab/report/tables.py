@@ -56,13 +56,45 @@ def final_success(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
         groups = {str(e): g["final_success"].tolist() for e, g in sub.groupby("env")}
         p, lo, hi = stratified_bootstrap_ci(groups)
         row["All envs"] = format_ci(p, lo, hi)
+        greedy = {str(e): g["final_success_greedy"].tolist() for e, g in sub.groupby("env")}
+        p, lo, hi = stratified_bootstrap_ci(greedy)
+        row["All envs, greedy"] = format_ci(p, lo, hi)
         rows.append(row)
     df = pd.DataFrame(rows)
     _write(
         df,
         out,
         "final_success",
-        "Final success with the teacher off: IQM over seeds [95% stratified bootstrap CI].",
+        "Final success with the teacher off, actions sampled from the policy: IQM over seeds "
+        "[95% stratified bootstrap CI]. The last column takes the most likely action instead "
+        "(greedy); per task in final_success_greedy.",
+    )
+    return df
+
+
+def final_success_greedy(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
+    """The same 256 final episodes per run played with the most likely action (greedy)."""
+    main = registry[registry["sweep"] == "main"]
+    envs = _ordered(set(main["env"]), ENVS)
+    rows: list[dict[str, Any]] = []
+    for method in _ordered(set(main["method"]), METHODS):
+        sub = main[main["method"] == method]
+        row: dict[str, Any] = {"Method": METHOD_LABEL[method]}
+        for env in envs:
+            vals = sub[sub["env"] == env]["final_success_greedy"].tolist()
+            p, lo, hi = stratified_bootstrap_ci({env: vals})
+            row[ENV_LABEL[env]] = f"{format_ci(p, lo, hi)} (n={len(vals)})"
+        groups = {str(e): g["final_success_greedy"].tolist() for e, g in sub.groupby("env")}
+        p, lo, hi = stratified_bootstrap_ci(groups)
+        row["All envs"] = format_ci(p, lo, hi)
+        rows.append(row)
+    df = pd.DataFrame(rows)
+    _write(
+        df,
+        out,
+        "final_success_greedy",
+        "Final success with the teacher off, taking the most likely action (greedy) instead of "
+        "sampling: IQM over seeds [95% stratified bootstrap CI].",
     )
     return df
 
@@ -89,7 +121,8 @@ def sample_efficiency(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
         df,
         out,
         "sample_efficiency",
-        "Environment steps until teacher-off eval success first reaches the threshold: median over seeds that reached it (seeds reached / seeds run).",
+        "Environment steps until teacher-off eval success (actions sampled) first reaches the "
+        "threshold: median over seeds that reached it (seeds reached / seeds run).",
     )
     return df
 
@@ -163,7 +196,7 @@ def ablations(
                 "Variant": label,
                 "Envs": ", ".join(sorted(groups)),
                 "Seeds": len(sub),
-                "Final success (IQM [95% CI])": format_ci(p, lo, hi),
+                "Final success, sampled (IQM [95% CI])": format_ci(p, lo, hi),
                 "LLM requests / 1k steps": round(float(sub["llm_calls_per_1k_steps"].mean()), 3)
                 if sub["llm_calls"].notna().any()
                 else None,
@@ -178,7 +211,12 @@ def ablations(
         points.append((str(label), p, lo, hi))
     df = pd.DataFrame(rows)
     if not df.empty:
-        _write(df, out, "ablations", "Ablations (IQM [95% CI] of final teacher-off success).")
+        _write(
+            df,
+            out,
+            "ablations",
+            "Ablations (IQM [95% CI] of final teacher-off success, actions sampled).",
+        )
     return df, points
 
 
@@ -199,7 +237,8 @@ def sensitivity(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
             df,
             out,
             "sensitivity_lr",
-            "Baselines with the legacy learning rate 2.5e-4 (IQM [95% CI], 5 seeds).",
+            "Baselines with the legacy learning rate 2.5e-4: final teacher-off success, actions "
+            "sampled (IQM [95% CI], 5 seeds).",
         )
     return df
 

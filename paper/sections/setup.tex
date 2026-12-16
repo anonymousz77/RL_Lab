@@ -35,8 +35,9 @@ are indicative rather than controlled.
 \paragraph{Evaluation.}
 Every 10 PPO updates (20{,}480 steps) the student plays 32 episodes on held-out layouts with
 the teacher off and actions sampled from its policy. At the end of training it plays 256
-held-out episodes, again with the teacher off. The headline metric is that final success
-rate. Sample efficiency is the number of steps until the evaluation success first reaches
+held-out episodes, again with the teacher off, once sampling its actions and once taking the
+most likely action (greedy). The headline metric is the final success rate with sampled
+actions, and every success rate in this report is sampled unless it says greedy. Sample efficiency is the number of steps until the evaluation success first reaches
 50\% or 80\%, reported as a median over the seeds that reached it together with how many
 did. LLM cost is measured per 1{,}000 environment steps: requests made by the teacher,
 calls that reached the model rather than the cache, and tokens.

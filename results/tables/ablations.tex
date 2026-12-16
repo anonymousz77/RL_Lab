@@ -1,9 +1,9 @@
 \begin{table}
-\caption{Ablations (IQM [95\% CI] of final teacher-off success).}
+\caption{Ablations (IQM [95\% CI] of final teacher-off success, actions sampled).}
 \label{tab:ablations}
 \begin{tabular}{llrlrrr}
 \toprule
-Variant & Envs & Seeds & Final success (IQM [95\% CI]) & LLM requests / 1k steps & Backend calls / 1k steps & Wall-clock / run (min) \\
+Variant & Envs & Seeds & Final success, sampled (IQM [95\% CI]) & LLM requests / 1k steps & Backend calls / 1k steps & Wall-clock / run (min) \\
 \midrule
 teacher\_llm-cache-off & colored & 5 & 0.11 [0.07, 0.18] & 0.072000 & 0.072000 & 6.600000 \\
 teacher\_llm-qwen-1.5b & colored & 5 & 0.34 [0.24, 0.41] & 0.072000 & 0.014000 & 5.600000 \\

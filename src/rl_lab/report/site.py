@@ -49,7 +49,12 @@ def site_summary(registry: pd.DataFrame) -> dict[str, Any]:
             if cell.empty:
                 continue
             final.append(
-                {"method": method, "env": env, **_ci({env: cell["final_success"].tolist()})}
+                {
+                    "method": method,
+                    "env": env,
+                    **_ci({env: cell["final_success"].tolist()}),
+                    "greedy": _ci({env: cell["final_success_greedy"].tolist()}),
+                }
             )
             for thr in (50, 80):
                 reached = cell[f"steps_to_{thr}"].dropna()
@@ -79,7 +84,8 @@ def site_summary(registry: pd.DataFrame) -> dict[str, Any]:
                 }
             )
         groups = {str(e): g["final_success"].tolist() for e, g in sub.groupby("env")}
-        final.append({"method": method, "env": "all", **_ci(groups)})
+        greedy = {str(e): g["final_success_greedy"].tolist() for e, g in sub.groupby("env")}
+        final.append({"method": method, "env": "all", **_ci(groups), "greedy": _ci(greedy)})
 
     ablations: list[dict[str, Any]] = []
     abl = registry[registry["sweep"] == ABLATION_SWEEP]
