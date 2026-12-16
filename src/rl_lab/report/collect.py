@@ -124,5 +124,5 @@ def build_registry(results: Path) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     if not df.empty:
         df.to_parquet(results / "registry.parquet", index=False)
-        df.to_csv(results / "registry.csv", index=False)
+        df.to_csv(results / "registry.csv", index=False, lineterminator="\n")
     return df

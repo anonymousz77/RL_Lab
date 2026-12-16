@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- On Windows, `rl-lab report` wrote `registry.csv`, the site JSON files and the SVG figures,
+  and training wrote its run files and logs, with CRLF line endings. Every text output is
+  now LF on every platform, so re-running the report on Windows reproduces the committed
+  files byte for byte (in 1.0.0 they differed only in line endings).
+
 ## [1.0.0] - 2026-12-16
 
 First release: the complete study, its raw outputs, the technical report and the research

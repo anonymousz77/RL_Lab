@@ -7,6 +7,7 @@ keeps the same colour and marker everywhere, and identity never relies on colour
 
 from __future__ import annotations
 
+import io
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -103,7 +104,17 @@ def _save(fig: Any, out: Path, stem: str, theme: Theme) -> list[Path]:
     paths = []
     for ext in ("png", "svg") + (("pdf",) if theme.name == "light" else ()):
         p = out / f"{stem}{suffix}.{ext}"
-        fig.savefig(p, dpi=200, facecolor=theme.surface, bbox_inches="tight", metadata=STABLE[ext])
+        # Through a byte buffer: saved to a path on Windows, the SVG would get CRLF line endings.
+        buf = io.BytesIO()
+        fig.savefig(
+            buf,
+            format=ext,
+            dpi=200,
+            facecolor=theme.surface,
+            bbox_inches="tight",
+            metadata=STABLE[ext],
+        )
+        p.write_bytes(buf.getvalue())
         paths.append(p)
     plt.close(fig)
     return paths

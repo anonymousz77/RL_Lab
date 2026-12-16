@@ -86,7 +86,7 @@ def write_site_data(
                 "seeds": int(mat.shape[0]),
             }
         )
-    (out / "curves.json").write_text(json.dumps(payload), encoding="utf-8")
+    (out / "curves.json").write_text(json.dumps(payload), encoding="utf-8", newline="\n")
     cols = [
         "run_id",
         "label",
@@ -103,7 +103,9 @@ def write_site_data(
         "llm_cache_hit_rate",
     ]
     present = [c for c in cols if c in registry.columns]
-    (out / "runs.json").write_text(registry[present].to_json(orient="records"), encoding="utf-8")
+    (out / "runs.json").write_text(
+        registry[present].to_json(orient="records"), encoding="utf-8", newline="\n"
+    )
     (out / "summary.json").write_text(
-        json.dumps(site_summary(registry), indent=1), encoding="utf-8"
+        json.dumps(site_summary(registry), indent=1), encoding="utf-8", newline="\n"
     )
