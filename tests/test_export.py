@@ -11,7 +11,7 @@ import onnx
 import pandas as pd
 
 from rl_lab.envs import make_env
-from rl_lab.export.cli import MANIFEST_VERSION, run_export
+from rl_lab.export.cli import MANIFEST_VERSION, SITE_METHODS, pick_runs, run_export
 from rl_lab.export.episodes import layout, parity_fixtures, rollout
 from rl_lab.export.onnx import export_onnx, load_actor_critic
 from rl_lab.train.trainer import Trainer
@@ -98,6 +98,13 @@ def test_export_parts_update_one_manifest(tmp_path: Path) -> None:
     assert set(entry["layouts"][0]["episodes"]["ppo"]) == {"greedy", "sampled"}
     assert (tmp_path / "parity.json").exists()
 
+    # Policy files the manifest no longer references are removed with an ONNX export.
+    stray = out / "models" / "simple-teacher_oracle.onnx"
+    stray.write_bytes(b"old")
+    export("onnx")
+    assert not stray.exists()
+    assert (out / entry["models"]["ppo"]["file"]).exists()
+
     # Tasks the results no longer cover are dropped from a current manifest...
     current = json.loads((out / "episodes.json").read_text())
     current["envs"]["lava"] = entry
@@ -115,3 +122,21 @@ def test_export_parts_update_one_manifest(tmp_path: Path) -> None:
     manifest = json.loads((out / "episodes.json").read_text())
     assert manifest["version"] == MANIFEST_VERSION
     assert manifest["envs"]["simple"]["layouts"] == []
+
+
+def test_export_covers_only_the_students_the_site_shows() -> None:
+    registry = pd.DataFrame(
+        [
+            {
+                "sweep": "main",
+                "env": "simple",
+                "method": m,
+                "seed": 1,
+                "run_id": f"main/{m}/simple/s1",
+                "final_success": 0.5,
+            }
+            for m in ("ppo", "teacher_llm", "teacher_llm_reflexion", "teacher_oracle", "ppo_rnd")
+        ]
+    )
+    assert SITE_METHODS == ("ppo", "teacher_llm", "teacher_llm_reflexion")
+    assert set(pick_runs(registry, "simple")) == set(SITE_METHODS)

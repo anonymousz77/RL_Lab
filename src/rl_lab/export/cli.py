@@ -16,7 +16,8 @@ from rl_lab.export.episodes import layout, parity_fixtures, rollout, teacher_tra
 from rl_lab.export.onnx import export_onnx, load_actor_critic
 from rl_lab.runner.registry import runs_root
 
-SITE_METHODS = ("ppo", "teacher_llm", "teacher_llm_reflexion", "teacher_oracle")
+# The students the site's demo shows and runs live (site/src/methods.ts DEMO_METHODS).
+SITE_METHODS = ("ppo", "teacher_llm", "teacher_llm_reflexion")
 # Bumped whenever the shape of episodes.json changes; a manifest of another version is not reused.
 # 2: per-method {"greedy", "sampled"} episodes and teacher traces.
 MANIFEST_VERSION = 2
@@ -106,6 +107,14 @@ def run_export(args: argparse.Namespace) -> int:
     # Tasks the results no longer cover keep no demo entry.
     manifest["envs"] = {k: v for k, v in manifest["envs"].items() if k in exported}
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    if args.what in ("onnx", "all"):
+        # Policies no entry references (a method or task no longer exported) are not served.
+        referenced = {
+            m["file"] for e in manifest["envs"].values() for m in e.get("models", {}).values()
+        }
+        for stale in sorted((out / "models").glob("*.onnx")):
+            if f"models/{stale.name}" not in referenced:
+                stale.unlink()
     fixtures = parity_fixtures(list(VARIANTS), episodes=6, steps=200)
     fixture_path = Path(args.fixtures)
     fixture_path.parent.mkdir(parents=True, exist_ok=True)
