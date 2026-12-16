@@ -10,6 +10,7 @@ import pandas as pd
 
 from rl_lab.report import figures, paper, tables
 from rl_lab.report.collect import build_registry, collect_runs
+from rl_lab.report.repro import compare_reruns
 from rl_lab.report.site import site_summary
 from rl_lab.report.stats import bootstrap_ci_matrix
 from rl_lab.runner.registry import runs_root
@@ -62,6 +63,11 @@ def build_report(results: Path, runs: Path | None = None, collect: bool = False)
             legacy=legacy,
             curves=curves,
             runs=results / "runs",
+        )
+    reruns = compare_reruns(results)
+    if reruns:
+        (results / "repro" / "summary.json").write_text(
+            json.dumps(reruns, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
     print(f"[report] {len(registry)} runs -> {fig_dir} and {tab_dir}")
 
