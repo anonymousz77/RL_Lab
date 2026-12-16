@@ -58,10 +58,10 @@ size for a replayed run.
 
 Gzip-compressed JSON Lines. The first line is a header,
 `{"entries": 49928, "format": "rl-lab-replay", "version": 1}`; each further line is one
-answer, sorted by key:
+answer, sorted by key. One entry, with its 64-character key shortened here:
 
 ```json
-{"completion_tokens": 24, "key": "0045db402d2ceab13a2d0d7a586031ec69e3ce702d65b0819e81b9bf5d1fd81c",
+{"completion_tokens": 24, "key": "0045db40…",
  "model": "qwen2.5:7b-instruct", "prompt_tokens": 253, "purpose": "planner",
  "response": "{\"reasoning\": \"Need to find the blue door to use the key.\", \"plan\": [\"explore\"]}",
  "sample_idx": 0, "user": "Situation: Agent sees <blue key>, holds <nothing>."}
