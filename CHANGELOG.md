@@ -28,6 +28,20 @@ All notable changes to this project are documented here. The format follows
   0.04 to 0.18 in an independent rerun). Both now say so and point to `--replay`.
 - ADR-0010 said the network was trained on the CPU; the runs trained on the GPU (ADR-0005).
   CONTRIBUTING and the Dockerfile now point to the README's environment section.
+- Every success rate the README, site and report give samples the student's actions from
+  its policy, and none of them said so; the greedy (most likely action) success, recorded in
+  every run's final evaluation, was not reported. Every table and figure caption now says
+  "sampled", the report builder writes a greedy column and `final_success_greedy`, and the
+  report's final-success table has a greedy half. Greedy success is much lower (LLM teacher,
+  pooled: 0.30 against 0.75 sampled).
+- The site said 64% of the 1,229 reflections "replaced a stored lesson". 681 (55%) evicted
+  one and 100 (8%) filled a free slot; together 64% changed the memory. The site, report and
+  README now say that.
+- Copy: the report's identical-seeds sentence reads "all five seeds on each of the four
+  tasks"; the README's bold marks the best score in each column (it had marked the LLM
+  teacher's 0.10 on ColoredDoorKey, the worst teacher score); ADR-0008 gives the WASM
+  runtime as 14.8 MB and the policy as 1.7 MB (it said about 10 MB and 1 MB); the site
+  footer labels the SHAs as training commits.
 - On Windows, `rl-lab report` wrote `registry.csv`, the site JSON files and the SVG figures,
   and training wrote its run files and logs, with CRLF line endings. Every text output is
   now LF on every platform, so re-running the report on Windows reproduces the committed

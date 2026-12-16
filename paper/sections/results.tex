@@ -7,8 +7,8 @@ Table~\ref{tab:final} the final success of every method on every task.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{../results/figures/learning_curves_paper.pdf}
-\caption{Teacher-off evaluation success during training (IQM over seeds, shaded 95\%
-bootstrap interval). The teacher's weight reaches zero at half of the budget; from there
+\caption{Teacher-off evaluation success during training, actions sampled from the policy
+(IQM over seeds, shaded 95\% bootstrap interval). The teacher's weight reaches zero at half of the budget; from there
 on every method is plain PPO. On every task but ColoredDoorKey the LLM-teacher curve lies
 exactly under the oracle's; the text explains why.}
 \label{fig:curves}
@@ -20,7 +20,9 @@ exactly under the oracle's; the text explains why.}
 \setlength{\tabcolsep}{3.5pt}
 \input{../results/paper/tab_final.tex}
 \caption{Final success with the teacher off, over 256 held-out episodes per run: IQM over
-seeds, with the 95\% stratified bootstrap interval underneath.}
+seeds, with the 95\% stratified bootstrap interval underneath. The upper half samples each
+action from the policy, as every other result in this report does; the lower half plays the
+same episodes with the most likely action (greedy).}
 \label{tab:final}
 \end{table}
 
@@ -53,8 +55,8 @@ than end in lava (\rl{lava}{teacher_llm}{lava}).
 \small
 \setlength{\tabcolsep}{4pt}
 \input{../results/paper/tab_efficiency.tex}
-\caption{Environment steps until teacher-off evaluation success first reaches 50\% and
-80\%: median over the seeds that reached it, with seeds reached out of seeds run.}
+\caption{Environment steps until teacher-off evaluation success (actions sampled) first
+reaches 50\% and 80\%: median over the seeds that reached it, with seeds reached out of seeds run.}
 \label{tab:efficiency}
 \end{table}
 
@@ -63,16 +65,30 @@ than end in lava (\rl{lava}{teacher_llm}{lava}).
 \small
 \input{../results/paper/tab_poi.tex}
 \caption{Probability of improvement: the chance that a run of $X$ ends with higher
-teacher-off success than a run of $Y$ on the same task, averaged over tasks (95\%
+teacher-off success (actions sampled) than a run of $Y$ on the same task, averaged over tasks (95\%
 stratified bootstrap interval). 0.5 means no difference.}
 \label{tab:poi}
 \end{table}
 
+\paragraph{The students solve the tasks as stochastic policies.}
+Every success rate above samples the student's actions from its policy, as its training
+did. Taking the most likely action instead, the same LLM-taught students reach
+\rl{greedyiqm}{teacher_llm}{simple} on SimpleDoorKey, \rl{greedyiqm}{teacher_llm}{8x8} on
+DoorKey 8$\times$8, \rl{greedyiqm}{teacher_llm}{lava} on LavaDoorKey,
+\rl{greedyiqm}{teacher_llm}{12-14} on DoorKey 12--14 and \rl{greedyiqm}{teacher_llm}{colored}
+on ColoredDoorKey, \rl{greedy}{teacher_llm}{all} pooled against \rl{final}{teacher_llm}{all}
+sampled (Table~\ref{tab:final}, lower half). \rl{greedy}{teachers}{timeoutshare} of the
+failed greedy episodes of the teacher-taught runs ran out of time rather than ending in
+lava. The comparisons below do not depend on the choice: with greedy actions too, the
+baselines end at \rl{greedyiqm}{ppo}{all}, the LLM-taught and oracle-taught students are
+identical on the single-key tasks, and on ColoredDoorKey the oracle's students reach
+\rl{greedyiqm}{teacher_oracle}{colored} against \rl{greedyiqm}{teacher_llm}{colored}. The
+absolute levels reported are those of the sampled policy.
+
 \paragraph{On the single-key tasks the LLM teacher is the oracle.}
 On SimpleDoorKey, LavaDoorKey, DoorKey 8$\times$8 and DoorKey 12--14, the LLM-teacher runs
-and the oracle runs have identical evaluation curves for \rl{same}{simple}{seeds},
-\rl{same}{lava}{seeds}, \rl{same}{8x8}{seeds} and \rl{same}{12-14}{seeds} of the
-\rl{meta}{seeds}{n} seeds, and identical final results. This is not a coincidence of
+and the oracle runs have identical evaluation curves for \rl{same}{singlekey}{text}, and
+identical final results. This is not a coincidence of
 scores: with one key and one door every plan the model gave, for example \code{pick up
 <key>} or \code{go to <key>, pick up <key>}, is executed by the options exactly as the
 oracle's plan is, because \code{pick up} walks to its object first and \code{explore} is
@@ -106,8 +122,8 @@ the red key are both known. \emph{Wrong-key share}: share of the planner's sampl
 first answer whose first key or door step heads for the red key or drops the blue one;
 \emph{after lessons}: the same at the last answer of each situation, after the Reflexion
 memory had changed; \emph{mostly} and \emph{all wrong}: share of situations in which more
-than half, or all, of the samples are wrong. Final success is the teacher-off IQM with its
-95\% interval. The 3B, 1.5B and cache-off rows are ablation runs.}
+than half, or all, of the samples are wrong. Final success is the teacher-off IQM with
+actions sampled, with its 95\% interval. The 3B, 1.5B and cache-off rows are ablation runs.}
 \label{tab:colour}
 \end{table}
 
@@ -121,8 +137,8 @@ difference is on DoorKey 12--14, \rl{final}{teacher_llm_reflexion}{12-14} agains
 where a lesson could have helped most, it ends at \rl{final}{teacher_llm_reflexion}{colored}.
 Across the \rl{refl}{runs}{n} Reflexion runs the reflector was called
 \rl{refl}{all}{n} times; \rl{refl}{duplicate}{share} of its lessons were duplicates of a
-stored one, and \rl{refl}{changed}{share} changed the memory, almost always by evicting an
-older lesson (\rl{refl}{evicted}{n} times), so the memory version, and with it the
+stored one, and \rl{refl}{changed}{share} changed the memory: \rl{refl}{evicted}{n} evicted an
+older lesson and \rl{refl}{added}{n} filled a free slot, so the memory version, and with it the
 planner's prompt, kept changing. On ColoredDoorKey only \rl{refl}{colored}{colour} of
 \rl{refl}{colored}{stored} stored lessons named a colour at all and \rl{refl}{colored}{match}
 spoke of a matching or correct key in general terms; most were advice such as avoiding
