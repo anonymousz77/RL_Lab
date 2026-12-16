@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-15
+## [1.0.0] - 2026-12-16
 
 First release: the complete study, its raw outputs, the technical report and the research
 site at https://rllab.vercel.app.
