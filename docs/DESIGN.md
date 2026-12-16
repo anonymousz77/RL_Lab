@@ -62,8 +62,8 @@ bonus and with a hand-written oracle teacher?
 - Beating published MiniGrid state of the art, or tuning PPO per method. All methods share
   one PPO configuration; only the plug-in changes.
 - Fine-tuning LLMs. The LLM is used as-is.
-- Distributed training across machines. One workstation (16 logical cores, one 8 GB GPU)
-  is the target; the runner parallelises across runs, not inside a run.
+- Distributed training across machines. One workstation with one consumer GPU, shared
+  with the LLM, is the target; the runner parallelises across runs, not inside a run.
 - A general-purpose RL library. Only what the six methods need is built.
 - Environments outside the DoorKey family.
 
@@ -132,49 +132,57 @@ flowchart LR
 
 ```
 src/rl_lab/
-  cli.py                 # Typer app: train | eval | sweep | report | export
+  cli.py                 # train | eval | sweep | report | export | replay | ...
   config.py              # pydantic models; YAML loading with includes; config hash
   seeding.py             # SeedSequence-based seeding of numpy/torch/envs
   envs/                  # LLM4Teach env family (modified, Apache-2.0) + registration
     historical.py        #   HistoricalObsEnv (3×3 view + persistent seen-mask)
-    doorkey.py lava.py colored.py
+    doorkey.py           #   the DoorKey, LavaDoorKey and ColoredDoorKey classes
     registry.py          #   the five variant ids
     vector.py            #   SyncVectorEnv(SAME_STEP) + image extraction + episode stats
     symbolic.py          #   obs grid → SymbolicState (objects seen, carrying, agent pose)
   agent/
     model.py             # ActorCritic CNN
-    gae.py ppo.py rollout.py
+    gae.py ppo.py        # GAE and the clipped PPO update (rollouts: train/trainer.py)
   explore/
     count.py rnd.py      # intrinsic-reward plug-ins
   teacher/
+    base.py build.py     # plug-in interface; config → teacher
     grammar.py           # plan grammar (from utils/symbolic_parser.py, rewritten, typed)
     describe.py          # SymbolicState → text ("Agent sees <key>, holds <nothing>.")
     planners.py          # LLMPlanner, OraclePlanner → PlanDistribution
     options.py           # option policies (BFS over (x, y, dir)) → primitive action
     teacher.py           # Teacher: obs → action distribution π_T(·|s)
     distill.py           # KL loss + coefficient schedules
+    replay.py            # re-drive a finished run's planner from its event log
   reflexion/
     memory.py            # bounded, deduplicated lesson memory
     reflector.py         # failed-episode summary → lesson (via gateway)
   llm/
-    gateway.py           # retries, timeouts, rate limit, validation, fallback, accounting
+    gateway.py           # retries, timeouts, rate limit, validation, fallback, accounting, cost
     cache.py             # SQLite (WAL) response cache
-    backends/ollama.py openai_compat.py anthropic.py scripted.py
-    accounting.py pricing.py
+    replay.py            # replay table: the committed runs' answers, no live model
+    backends/            # base.py ollama.py openai_compat.py anthropic_api.py scripted.py
   train/
     trainer.py           # the one training loop
     evaluate.py          # teacher-off evaluation on fixed held-out seeds
     checkpoint.py        # atomic save/load incl. RNG + env state
   runner/
     sweep.py             # expands sweep YAML → run specs; ProcessPool; resumable
-    registry.py          # manifests, hardware probe, collect → parquet/CSV
+    memory.py            # memory-aware admission of runs (RAM and commit headroom)
+    registry.py          # manifests, hardware probe
   report/
+    collect.py           # copy finished runs into results/ → registry parquet/CSV
     stats.py             # IQM, stratified bootstrap CIs, steps-to-threshold
     figures.py tables.py build.py
+    paper.py site.py     # numbers for the LaTeX report and the site
+    repro.py             # reruns compared with the runs they repeat
   export/
+    cli.py               # rl-lab export
     onnx.py              # policy → ONNX (+ parity check with onnxruntime)
     episodes.py          # recorded layouts, actions, plans, reflections for the site
-configs/                 # base.yaml, envs/, methods/, sweeps/
+configs/                 # base.yaml, methods/, sweeps/ (variants are selected with --env)
+bench/                   # throughput micro-benchmarks behind ADR-0010
 legacy/                  # original ppo-branch scripts + results, unchanged, runnable
 results/                 # committed: registry, per-run manifests/metrics, figures, tables
 paper/                   # LaTeX source + built PDF
@@ -348,12 +356,14 @@ request(prompt, model, params, schema, sample_idx)
   never cached.
 - **Cache:** SQLite in WAL mode with `busy_timeout`, safe for 10 concurrent worker
   processes. `sample_idx` is part of the key so the n samples for one prompt are distinct
-  and reproducible. `cache.mode: readwrite | off` (off = always call the backend; the
-  in-run plan table still applies, because that is part of the algorithm).
+  and reproducible. `cache.mode: readwrite | off | replay` (off = always call the
+  backend; the in-run plan table still applies, because that is part of the algorithm;
+  replay = answer only from the committed replay table, `results/llm/replay.jsonl.gz`,
+  and fail on a request it does not hold, ADR-0004).
 - **Accounting** (per run, written to `llm_accounting.json` and as columns in
   `metrics.parquet`): calls, backend calls, cache hits, hit rate, prompt/completion
-  tokens, latency p50/p95, retries, validation failures, fallbacks, cost (USD, from a
-  per-model price table; local Ollama = $0).
+  tokens, latency p50/p95, retries, validation failures, fallbacks, cost (USD, from the
+  `llm.price_in_per_mtok` / `price_out_per_mtok` config fields; local Ollama = $0).
 
 ### 4.8 Experiment runner and results registry
 
@@ -369,10 +379,16 @@ request(prompt, model, params, schema, sample_idx)
   ones from `checkpoints/latest.pt` (written atomically every 25 updates: model,
   optimiser, RNG states, pickled vector env, teacher plan table, Reflexion memory,
   metrics so far). A resumed run reproduces the uninterrupted run exactly (tested).
-- **Run directory** (outside the repo, default `F:/asus/work/rl_lab/runs` or
-  `$RL_LAB_RUNS`): `manifest.json`, `config.yaml` (resolved), `metrics.parquet`,
+- **Run directory** (`$RL_LAB_RUNS`, default `runs/` under the working directory; it is
+  git-ignored): `manifest.json`, `config.yaml` (resolved), `metrics.parquet`,
   `eval_final.json`, `llm_accounting.json`, `events.jsonl` (plans, reflections, memory
   changes), `checkpoints/`.
+- **Portable configs:** `config.yaml` records no machine paths. The LLM response cache
+  (`llm.cache.path`) stays unset unless a config or `--set` names it; the run then opens
+  `$RL_LAB_CACHE`, else `llm_cache.sqlite` in the working directory, and records `null`.
+  Runs trained before 1.0.1 recorded the resolved, absolute cache path of the training
+  machine; those committed `config.yaml` files are left as they are, as raw evidence. The
+  cache path is not part of the config hash, so the two forms hash the same.
 - **Manifest:** run id, method, env, seed, config hash (sha256 of canonical resolved
   config), git SHA + dirty flag, package version, start/end time, wall-clock, status,
   hardware (CPU model, logical cores, RAM, GPU name, OS, Python, torch, gymnasium,
@@ -423,7 +439,7 @@ request(prompt, model, params, schema, sample_idx)
 | How the student uses the teacher | Annealed KL(π_T‖π_θ) added to PPO | **Teacher acts (DAgger / action replacement)**: off-policy data breaks PPO's ratio; **reward bonus for agreeing**: biases returns; **constant kickstarting**: student never becomes independent (kept as ablation). (ADR-0003) |
 | Non-LLM baseline | Count-based and RND bonuses | Only one would leave the question "is the LLM better than a cheap exploration trick?" half answered; both are cheap to run. |
 | Caching | Persistent SQLite keyed on full request + sample index | **No cache**: expensive and non-reproducible. **Redis**: extra service for a single-machine workload. **In-memory only**: lost between runs and processes. (ADR-0004) |
-| Parallelism | Process pool across runs, 1 torch thread each, CPU PPO, GPU for LLM | **Ray**: heavy dependency for one machine. **GPU PPO**: 10 CUDA contexts compete with the LLM for 8 GB VRAM; the model is small enough that CPU is competitive. **AsyncVectorEnv**: inter-process overhead per step and non-deterministic scheduling. (ADR-0005) |
+| Parallelism | Process pool across runs, 1 CPU thread each; the network on the GPU, every random draw on the CPU; concurrency bounded by memory | **Ray**: heavy dependency for one machine. **CPU-only PPO** (the first choice): measured slower than the GPU for this network once the pooling layer was in (ADR-0005, revised). **AsyncVectorEnv**: inter-process overhead per step and non-deterministic scheduling. (ADR-0005) |
 | Statistics | IQM + stratified bootstrap CIs | **Mean ± std**: dominated by outlier seeds with 5 seeds. **Median**: high variance with 5 seeds. (ADR-0006) |
 | Memory dedup | Token-set Jaccard | **Embedding similarity**: needs an embedding model and GPU time for marginal gain on ≤30-word lessons. **Exact match**: LLM paraphrases defeat it. (ADR-0007) |
 | Site runtime | ONNX + TS env port in the browser | **Pre-rendered videos**: not interactive, can't try new layouts. **Pyodide**: 10+ MB download, slow start, fails LCP budget. (ADR-0008) |
@@ -440,7 +456,7 @@ request(prompt, model, params, schema, sample_idx)
 | Worker crash / machine restart | manifest `status=running` with stale heartbeat | `rl-lab sweep` resumes from the last checkpoint. |
 | Partial checkpoint write | — | write to temp file, `fsync`, atomic rename. |
 | NaN/Inf in loss | checked each update | run stops with `status=failed`, last good checkpoint kept, error in manifest. |
-| Disk full (C: is small) | `OSError` | runs/caches live on `$RL_LAB_RUNS` (F:), only compact results are committed. |
+| Disk full | `OSError` | runs and the cache live under `$RL_LAB_RUNS` and `$RL_LAB_CACHE`, which can point at any disk; only compact results are committed. |
 | Teacher references unseen object | option lookup fails | that step degrades to `explore` (by design, not an error). |
 | Teacher dominates (student copies teacher, never learns alone) | teacher-off eval during training | λ anneals to 0; headline metrics are teacher-off only. |
 | Non-determinism | resume-equality and same-seed tests | single-thread torch, `use_deterministic_algorithms`, seeded envs; LLM nondeterminism removed by the cache (cache-off ablation measures it). |
@@ -449,13 +465,25 @@ request(prompt, model, params, schema, sample_idx)
 
 | Budget | Target | How checked |
 |---|---|---|
-| Raw env step (random actions) | ≥ 15k steps/s/core | `tests/test_perf.py` (marked `perf`) |
+| Vector env step (16 envs, random actions, one thread) | ≥ 4k steps/s (measured 10.0k–20.7k on the training machine) | `tests/test_perf.py` (`make test-perf`, run in CI) |
+| Rollout collection, one thread | PPO ≥ 2k steps/s, oracle teacher ≥ 1.2k steps/s | `tests/test_perf.py` |
 | PPO training, no teacher, 10×10 | ≥ 1,000 env steps/s per worker (1 thread) | logged per run (`sps` column) |
 | Teacher overhead (oracle) | ≤ 35% slower than PPO | compared from run logs |
 | LLM calls (cache cold) | ≤ 5 backend calls per 1k env steps for the LLM teacher | accounting |
-| Planner latency, qwen2.5:7b on RTX 4060 | p95 ≤ 3 s per call | accounting |
-| Worker memory | ≤ 1.0 GB RSS | runner samples RSS into manifest |
+| Planner latency, qwen2.5:7b on the study's GPU | p95 ≤ 3 s per call | accounting |
+| Worker memory | ≤ 1.8 GiB peak RSS per run with the network on CUDA, ≤ 1.0 GiB on the CPU (revised, see below) | the trainer samples RSS into `metrics.parquet` (`rss_mb`, MiB) |
 | Full sweep wall-clock | ≤ 24 h on the workstation | runner summary |
+
+The first version of this table set ≤ 1.0 GB RSS per worker, for CPU-only training. After
+ADR-0005 moved the network to the GPU, 267 of the 275 committed runs peaked above 1 GiB
+(median 1,633 MiB, maximum 1,671 MiB; the 8 below it are PPO baselines on SimpleDoorKey and
+LavaDoorKey, at 432–924 MiB). The extra memory is the CUDA runtime and the cuBLAS/cuDNN
+kernels every CUDA process maps: on the training machine a process holds 493 MiB after
+importing torch and 884 MiB after one forward and backward pass on the GPU, before any
+environment or rollout state. The same runs replayed on the CPU peak at 418–433 MiB
+(`results/repro/`). The budget is therefore 1.8 GiB per CUDA run (the measured maximum plus
+10%) and stays 1.0 GiB for CPU runs; the sweep's memory-aware admission (`runner/memory.py`)
+plans with the CUDA figure.
 | Site | LCP < 2.5 s, Lighthouse ≥ 95 all categories, JS ≤ 250 kB gz excluding ORT WASM, policy step ≤ 5 ms | Lighthouse CI, Playwright |
 
 ## 8. Threat model
@@ -491,14 +519,17 @@ Assets: LLM API keys, the integrity of reported results, users' browsers visitin
 | Determinism | same seed → identical first 2,000 steps of observations/actions; train k updates → checkpoint → resume equals uninterrupted run bit-for-bit. |
 | Integration | CLI `train` 2 updates for every method with the scripted backend; `sweep` resume after a killed worker; `report` on fixture results; ONNX export parity. |
 | CI | GitHub Actions: ruff, mypy (strict on `src/rl_lab`), pytest (CPU), a smoke sweep (3 methods × 1 env × 1 seed × 4 updates), report on fixtures, Docker build, site build + Vitest parity + Playwright + Lighthouse CI. |
-| Live LLM | `pytest -m ollama` (skipped in CI) exercises the real backend. |
+| Live LLM | `make test-ollama` (`pytest -m ollama`) runs a planner and a reflector round trip against a live Ollama server; it needs the server, so CI does not run it. |
+| Slow | `make test-slow` (`pytest -m slow`) runs the README quick start and checks the success rate the README states; not run in CI (about 4 minutes). |
 
 ## 11. Release strategy
 
 - `main` is the default branch (the old `ppo` branch is kept unchanged). All changes land
   by pull request with CI green, squash-merged, conventional commits.
-- SemVer for the package; `CHANGELOG.md` (Keep a Changelog). `v0.1.0` = the first release
-  with full results; tagged GitHub release attaches the PDF and a results archive.
+- SemVer for the package; `CHANGELOG.md` (Keep a Changelog). `v1.0.0` is the first
+  release with full results: a tagged GitHub release with the report PDF attached. The
+  results themselves are not a release asset; they are committed under `results/` at the
+  tagged commit.
 - Results are versioned by sweep name; each run's manifest pins git SHA and config hash,
   so any figure can be traced to the code that produced it.
 - Site: Vercel builds from `main` (production) and from PRs (previews).
@@ -512,12 +543,12 @@ Assets: LLM API keys, the integrity of reported results, users' browsers visitin
 | LLM teacher no better than the oracle-free baselines | Headline claim weaker | Report honestly; the oracle and LLM-size ablations show whether the planner or the distillation is the bottleneck. |
 | Reflexion makes no difference with a 7B planner that is already correct | Expected | LLM-size × Reflexion ablation shows where it matters; reported as measured. |
 | GPU queueing stalls LLM runs | Longer wall-clock | LLM-run semaphore; cache warms after the first seed. |
-| C: drive has ~6 GB free | Runs fail on disk-full | Runs and caches on F:; only small results committed. |
 | Compute too small for 5 seeds everywhere | Fewer seeds | Minimum 3 seeds, stated in README and report. |
 
 ## 13. Cost and timeline
 
-- Compute: one workstation (i7-13620H, 16 threads, RTX 4060 8 GB). Estimated sweep:
+- Compute: one workstation with one consumer GPU (the exact machine is in the README,
+  "Exact environment and GPU"). Estimated sweep:
   ~150 main runs + ~40 ablation runs at 1–2M steps each ≈ 6–10 h wall-clock with 10
   workers. LLM cost: $0 (local Ollama); token counts are reported so remote-API cost can
   be estimated from the accounting tables.
