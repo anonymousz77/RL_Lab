@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "lhci": "lhci autorun --config=lighthouserc.json && lhci autorun --config=lighthouserc.desktop.json"
+    "lhci": "lhci autorun --config=lighthouserc.json && lhci autorun --config=lighthouserc.desktop.json",
+    "lhci:production": "lhci autorun --config=lighthouserc.production.json && lhci autorun --config=lighthouserc.production.json --collect.settings.preset=desktop --upload.outputDir=.lighthouseci/production-desktop"
   },
   "engines": {
     "node": ">=22"

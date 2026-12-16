@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Lighthouse budgets measured on the production site after every production deployment,
+  weekly and on demand (`.github/workflows/lighthouse-production.yml`).
+
 ### Fixed
 - On Windows, `rl-lab report` wrote `registry.csv`, the site JSON files and the SVG figures,
   and training wrote its run files and logs, with CRLF line endings. Every text output is

@@ -1,0 +1,47 @@
+name: Lighthouse (production)
+
+# The site's Lighthouse budgets, measured on the production origin: after every successful
+# production deployment (Vercel reports it as a commit status on main), weekly, and on demand.
+on:
+  status:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-production
+  cancel-in-progress: false
+
+jobs:
+  lighthouse:
+    name: budgets on https://rllab.vercel.app
+    if: >-
+      github.event_name != 'status' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success' &&
+       contains(github.event.branches.*.name, 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Lighthouse CI (mobile and desktop budgets)
+        run: npm run lhci:production
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-production
+          path: site/.lighthouseci/
+          retention-days: 30
