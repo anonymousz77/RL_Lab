@@ -191,6 +191,11 @@ test("unknown addresses get the custom 404 page with a 404 status", async ({ pag
   expect(results.violations).toEqual([]);
 });
 
+test("a malformed address is refused without taking the server down", async ({ request }) => {
+  for (const bad of ["/%", "/%E0%A4%A"]) expect((await request.get(bad)).status(), bad).toBe(400);
+  expect((await request.get("/")).status()).toBe(200);
+});
+
 test("full-page screenshots", async ({ page }, info) => {
   await page.goto("/");
   await page.locator("[data-demo]").scrollIntoViewIfNeeded();

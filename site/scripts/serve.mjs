@@ -78,7 +78,16 @@ createServer((req, res) => {
     res.end();
     return;
   }
-  const file = resolveFile(path);
+  let file;
+  try {
+    file = resolveFile(path);
+  } catch (err) {
+    if (!(err instanceof URIError)) throw err;
+    // A malformed escape (e.g. "/%E0%A4%A") is a bad request, not a reason to stop serving.
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8", ...headersFor("/") });
+    res.end("Bad request: malformed address\n");
+    return;
+  }
   const status = file ? 200 : 404;
   const source = file ?? join(dist, "404.html");
   const type = TYPES[extname(source)] ?? "application/octet-stream";

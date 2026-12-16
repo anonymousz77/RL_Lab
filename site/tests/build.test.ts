@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { shownAddress } from "../src/address.ts";
 import { demoGaps, liveMegabytes, renderPage, robotsTxt, sitemapXml, type SiteContext } from "../src/build/plugin.ts";
 import { greedyStatus } from "../src/demo/live.ts";
 import type { DemoManifest, EnvDemo } from "../src/demo/types.ts";
@@ -149,5 +150,15 @@ describe("greedyStatus", () => {
       "the policies are acting in this browser. Not every action matches the recorded Python episodes: " +
         "PPO 12 of 12, LLM differs from step 5.",
     );
+  });
+});
+
+describe("shownAddress", () => {
+  it("decodes the requested address for the 404 page", () => {
+    expect(shownAddress("/caf%C3%A9", "?q=1")).toBe("/café?q=1");
+  });
+
+  it("shows an address it cannot decode as it was requested", () => {
+    expect(shownAddress("/stop%E0%A4%A", "")).toBe("/stop%E0%A4%A");
   });
 });
