@@ -19,6 +19,18 @@ plus 50 ablation runs, all evaluated with the teacher **off**.
   in the browser with ONNX Runtime Web on a TypeScript port of the environment, next to the
   planner calls and lessons that taught them (source in [site/](site/))
 
+[![The research site's first screen: the question, the answer in two paragraphs, and final
+success with the teacher off for all six methods, pooled over the five tasks](docs/media/site.png)](https://rllab.vercel.app)
+
+<p align="center"><img src="docs/media/demo.gif" width="720" alt="The site's demo on
+SimpleDoorKey layout 2 with sampled actions: PPO, the LLM-taught student and the Reflexion
+student step through the same recorded episode; both taught students pick up the red key and
+open the door (steps 21 and 17) while PPO is still searching. Below the boards, each
+teacher's current situation, its plan and the lessons in the Reflexion planner's memory."></p>
+
+Both captured from [rllab.vercel.app](https://rllab.vercel.app) with Playwright
+(`make readme-media`).
+
 ## Findings
 
 Final success with the teacher off, 256 held-out episodes per run; IQM over 5 seeds with the
@@ -276,6 +288,32 @@ budgets are measured on the production site after every production deployment an
 The slow quick-start test and the live-Ollama tests run locally only (`make test-all` runs
 everything); selected without an Ollama server, the live tests fail rather than skip. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## Roadmap
+
+Open questions this study leaves, roughly in the order they would change its conclusions
+(the report's limitations section gives the reasons):
+
+- **More than one draw of the planner's answers.** Every seed of a method received the same
+  cached plans, and a from-scratch rerun of one ColoredDoorKey run got different answers in
+  9 of 18 situations. Running each LLM method with several planner sampling seeds would show
+  how much of the result belongs to one draw.
+- **A stronger planner on ColoredDoorKey.** The 7B model sent the agent for the wrong key;
+  the gateway already supports OpenAI-compatible and Anthropic backends, but no hosted model
+  has been run.
+- **Keeping the student's success after the teacher.** On DoorKey 12-14 the students lose
+  part of their success once the teacher's weight reaches zero; a small residual weight or an
+  earlier stop to the anneal is untested.
+- **Greedy success.** The students succeed as stochastic policies (IQM 0.75 sampled against
+  greedy 0.30 for the LLM teacher, pooled); nearly every failed greedy episode is a timeout.
+  Training towards a policy that also works greedily is open.
+- **A different Reflexion design.** Lessons tied to a situation, a check that a lesson
+  changes the plan it targets, or a reflector that also sees successful episodes.
+- **Longer budgets and tuned bonuses for the baselines,** to find where count and RND
+  bonuses start to solve these tasks.
+- **Cross-machine reproducibility.** Bit-identical reruns are verified on the training
+  machine only; a CUDA rerun on other hardware, and a CPU-built replay of every LLM run, would
+  measure how far the numbers move.
 
 ## Credits and license
 
