@@ -885,6 +885,10 @@ select {
 }
 .route-run {
   margin-left: auto;
+  /* Run ids such as main/teacher_llm_reflexion/simple/s1 have no spaces; let them break
+     anywhere rather than widen the page on a phone. */
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--f-mono);
   font-size: 13px;
   font-weight: 400;

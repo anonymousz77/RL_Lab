@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows
   vector-env stepping and PPO and oracle-teacher rollouts (`make test-perf`, also run in
   CI), and live planner and reflector round trips through a local Ollama server
   (`make test-ollama`). Selected without a server, the live tests fail rather than skip.
+- README: a screenshot of the research site and a GIF of its demo, both captured from the
+  live site with Playwright (`make readme-media`), and a Roadmap of the open questions.
+- An end-to-end check that no page is wider than the viewport, on the home page and the 404
+  page at 375, 768 and 1440 px.
 
 ### Fixed
 - The README and the report claimed the LLM-teacher runs reproduce from the configs and
@@ -55,6 +59,24 @@ All notable changes to this project are documented here. The format follows
   and training wrote its run files and logs, with CRLF line endings. Every text output is
   now LF on every platform, so re-running the report on Windows reproduces the committed
   files byte for byte (in 1.0.0 they differed only in line endings).
+- At 375 px the site was 397 px wide: the demo's run label
+  (`main/teacher_llm_reflexion/simple/s1`) has no spaces and did not wrap. It now breaks
+  anywhere.
+- New runs record no machine path in `config.yaml`: `llm.cache.path` stays unset and the
+  cache file is resolved when it is opened (`$RL_LAB_CACHE`, else `llm_cache.sqlite`). The
+  committed runs keep the absolute path they recorded; the path is not part of the config
+  hash, so both forms hash the same.
+- `docs/DESIGN.md` described files and settings that do not exist: the package layout now
+  matches the code, the run directory defaults to `runs/`, the release section describes
+  v1.0.0 (the report PDF), the worker-memory budget is revised to the measured peak (267 of
+  275 runs above 1 GiB, at most 1,671 MiB, because of the CUDA runtime), and machine-specific
+  details are gone.
+- NOTICE named two derived files that do not exist (`envs/lava.py`, `envs/colored.py`) and
+  left out others; it now lists every file derived from LLM4Teach, including the network and
+  the site's TypeScript ports, and links ADR-0010 under its current name.
+- The end-to-end screenshots went to an untracked folder named after a design tool; they now
+  go to Playwright's own git-ignored `test-results/`. A design-tool working file
+  (`site/PRODUCT.md`) is no longer tracked.
 
 ## [1.0.0] - 2026-12-16
 

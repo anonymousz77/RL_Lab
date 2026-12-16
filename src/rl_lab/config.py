@@ -116,11 +116,21 @@ class CacheConfig(_Strict):
         description="readwrite: SQLite cache in front of the live model; off: live model only; "
         "replay: answers only from the replay table, no live model, a missing answer is an error",
     )
-    path: str = Field(default_factory=lambda: os.environ.get("RL_LAB_CACHE", "llm_cache.sqlite"))
+    path: str | None = Field(
+        None,
+        description="SQLite response cache. Unset, the run uses $RL_LAB_CACHE, else "
+        "llm_cache.sqlite, chosen when the cache is opened, so a run's config.yaml records no "
+        "machine path (runs before 1.0.1 recorded the resolved, absolute path here)",
+    )
     replay: str = Field(
         "results/llm/replay.jsonl.gz",
         description="replay table read in replay mode (see rl-lab replay export)",
     )
+
+    def resolved_path(self) -> str:
+        """The cache file this configuration opens: ``path``, else $RL_LAB_CACHE, else
+        ``llm_cache.sqlite`` in the working directory."""
+        return self.path or os.environ.get("RL_LAB_CACHE") or "llm_cache.sqlite"
 
 
 class LLMConfig(_Strict):

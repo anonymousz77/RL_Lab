@@ -128,7 +128,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
 
     runs = Path(args.runs)
     if args.action == "export":
-        cache = Path(args.cache or CacheConfig().path)
+        cache = Path(args.cache or CacheConfig().resolved_path())
         report = export_replay_table(runs, cache, Path(args.table))
         summary = {**report.table.as_dict(), **summarise(report.checks)}
         print(json.dumps(summary, indent=2))

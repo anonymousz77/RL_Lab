@@ -1,5 +1,5 @@
 # Common tasks. Requires uv (https://docs.astral.sh/uv/).
-.PHONY: install lint typecheck test test-perf test-slow test-ollama test-all audit smoke sweep-main sweep-ablations sweep-baselines report export paper site docker docker-smoke clean
+.PHONY: install lint typecheck test test-perf test-slow test-ollama test-all audit smoke sweep-main sweep-ablations sweep-baselines report export paper site readme-media docker docker-smoke clean
 
 PY := uv run
 
@@ -57,6 +57,10 @@ paper:              ## build paper/report.pdf (needs tectonic on PATH)
 
 site:
 	cd site && npm ci && npm run build
+
+readme-media:       ## capture the README screenshot and demo GIF from the live site (Playwright)
+	cd site && node scripts/capture-readme.mjs https://rllab.vercel.app test-results/readme-media
+	cd site && $(PY) python scripts/readme_media.py test-results/readme-media ../docs/media
 
 docker:
 	docker build -t rl-lab .
