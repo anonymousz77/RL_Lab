@@ -13,19 +13,31 @@ Derived files and the changes made to them:
     gymnasium 1.x reset() options forwarding, numpy 2.x int() cast in algos/model.py,
     a torch_ac stub in utils/format.py, a strict object whitelist in
     utils/symbolic_parser.py, and kickstarting-loss / entropy changes in algos/ppo.py.
-- src/rl_lab/envs/historical.py, doorkey.py, lava.py, colored.py
-    Re-implemented with type annotations from LLM4Teach env/historicalobs.py,
-    env/doorkey.py, env/lavadoorkey.py and env/coloreddoorkey.py. Dynamics, grid
-    generation and the historical observation encoding are unchanged.
+- src/rl_lab/envs/historical.py
+    Re-implemented with type annotations from LLM4Teach env/historicalobs.py. The
+    historical observation encoding and its line-of-sight propagation are unchanged.
+- src/rl_lab/envs/doorkey.py
+    Re-implemented with type annotations from LLM4Teach env/doorkey.py,
+    env/lavadoorkey.py and env/coloreddoorkey.py, as one module with a class per
+    variant. Dynamics and grid generation are unchanged (parity-tested against the
+    original classes in tests/test_envs.py).
 - src/rl_lab/agent/model.py
     Network design follows LLM4Teach algos/model.py (MLPBase); a 2x2 max-pool layer
-    and 128-unit heads were added (see docs/adr/0010-model-and-cpu-training.md).
+    and 128-unit heads were added (see docs/adr/0010-policy-network.md).
 - src/rl_lab/teacher/grammar.py
     Plan grammar re-implemented from this repository's utils/symbolic_parser.py, which
     extends the plan vocabulary used in LLM4Teach planner.py / mediator.py.
 - src/rl_lab/teacher/describe.py
     Description format follows LLM4Teach mediator.py (RL2LLM).
+- site/src/env/doorkey.ts
+    TypeScript port of src/rl_lab/envs/doorkey.py and historical.py above (the
+    LLM4Teach-derived dynamics and historical observation) for the in-browser demo,
+    parity-tested against Python in site/tests/parity.test.ts.
+- site/src/env/symbolic.ts
+    Its describe() is a TypeScript port of src/rl_lab/teacher/describe.py above (the
+    LLM4Teach description format).
 
 All other code in src/rl_lab (planners, option policies, teacher, distillation,
 Reflexion, LLM gateway, runner, registry, statistics, export) and in site/ is
-original to this repository.
+original to this repository; the LLM planner and the adaptive distillation schedule
+follow the methods described in the LLM4Teach paper.
