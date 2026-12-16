@@ -1,0 +1,10 @@
+[adhoc/teacher_llm_reflexion/colored/s1] upd 1/489 steps 2,048 sps 1596 train=  -   lam=1.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 2/489 steps 4,096 sps 1614 train=0.00 lam=0.996
+[adhoc/teacher_llm_reflexion/colored/s1] upd 3/489 steps 6,144 sps 1622 train=0.00 lam=0.992
+[adhoc/teacher_llm_reflexion/colored/s1] upd 4/489 steps 8,192 sps 1606 train=0.00 lam=0.988
+[adhoc/teacher_llm_reflexion/colored/s1] upd 5/489 steps 10,240 sps 1611 train=0.00 lam=0.984
+[adhoc/teacher_llm_reflexion/colored/s1] upd 6/489 steps 12,288 sps 1594 train=0.00 lam=0.980
+[adhoc/teacher_llm_reflexion/colored/s1] upd 7/489 steps 14,336 sps 1617 train=  -   lam=0.975
+[adhoc/teacher_llm_reflexion/colored/s1] upd 8/489 steps 16,384 sps 1630 train=0.00 lam=0.971
+[adhoc/teacher_llm_reflexion/colored/s1] upd 9/489 steps 18,432 sps 1624 train=0.00 lam=0.967
+error: replay table has no answer for this reflector request (sample 0, key ef3314e20ee3): 'Existing lessons: - Avoid redundant actions; use keys immediately after picking them up. Failed episode: Outcome: time ran out before the door was opened (15...'. No committed run made this request: on other hardware or library versions the training numerics, and with them the situations and failed episodes, can differ. Run without --replay to ask the live model instead (its answers are then new, not the committed ones).

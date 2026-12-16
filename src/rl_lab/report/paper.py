@@ -19,10 +19,13 @@ import numpy as np
 import pandas as pd
 
 from rl_lab.config import load_config
+from rl_lab.llm.replay import ReplayTable
 from rl_lab.report.collect import ABLATION_SWEEP, MAIN_SWEEP
 from rl_lab.report.figures import ENV_LABEL, ENVS
+from rl_lab.report.repro import compare_reruns
 from rl_lab.report.site import ABLATION_ENV
 from rl_lab.report.stats import iqm, probability_of_improvement, stratified_bootstrap_ci
+from rl_lab.teacher.replay import summarise, verify_replay_table
 
 # Left to right in every table: baselines, then the teachers.
 TABLE_METHODS: tuple[tuple[str, str], ...] = (
@@ -418,6 +421,43 @@ def curve_numbers(nums: Numbers, curves: Mapping[tuple[str, str], pd.DataFrame])
         nums.set("same", e, "seeds", str(same))
 
 
+def _thousands(n: int) -> str:
+    return f"{n:,}".replace(",", "{,}")
+
+
+def repro_numbers(nums: Numbers, registry: pd.DataFrame, results: Path) -> None:
+    """What the replay table reproduces, and how each rerun in results/repro compares."""
+    table = results / "llm" / "replay.jsonl.gz"
+    if table.exists():
+        summary = summarise(verify_replay_table(results / "runs", table))
+        nums.set("repro", "table", "entries", _thousands(ReplayTable.peek(table).entries))
+        for group in ("cache_on", "cache_off"):
+            g, key = summary[group], group.replace("_", "")
+            nums.set("repro", key, "runs", str(g["runs"]))
+            nums.set("repro", key, "exact", str(g["runs_exact"]))
+            nums.set("repro", key, "plans", _thousands(g["plans"]))
+            nums.set("repro", key, "plansmatched", _thousands(g["plans_matched"]))
+            nums.set("repro", key, "plansdiffer", _thousands(g["plans"] - g["plans_matched"]))
+            nums.set("repro", key, "lessons", _thousands(g["reflections"]))
+            nums.set("repro", key, "lessonsmatched", _thousands(g["reflections_matched"]))
+    main = registry[registry["sweep"] == MAIN_SWEEP]
+    for r in compare_reruns(results):
+        name = r["rerun"].removeprefix("repro/")
+        nums.set("rerun", name, "final", f2(r["final_success"]))
+        nums.set("rerun", name, "committed", f2(r["committed_final_success"]))
+        nums.set("rerun", name, "situations", str(r["situations"]))
+        nums.set("rerun", name, "same", str(r["situations_same_plans"]))
+        nums.set("rerun", name, "differ", str(r["situations_shared"] - r["situations_same_plans"]))
+        nums.set("rerun", name, "reflections", str(r["reflections"]))
+        nums.set("rerun", name, "updates", str(r["updates"]))
+        nums.set("rerun", name, "torch", tex(r["torch"]))
+        method, env = r["repro_of"].split("/")[1:3]
+        seeds = main[(main["method"] == method) & (main["env"] == env)]["final_success"]
+        if not seeds.empty:
+            nums.set("rerun", name, "seedmin", f2(float(seeds.min())))
+            nums.set("rerun", name, "seedmax", f2(float(seeds.max())))
+
+
 def hparams_table(configs: Path) -> str:
     """The settings the main runs used, read from the method configs the sweeps load."""
     refl = load_config(configs / "methods" / "teacher_llm_reflexion.yaml")
@@ -757,6 +797,7 @@ def write_paper(
         reflexion_numbers(nums, registry, runs)
         concurrency_numbers(nums, registry, runs)
         failure_numbers(nums, registry, runs)
+        repro_numbers(nums, registry, runs.parent)
         table = colour_table(nums, registry, runs)
         if table:
             files["tab_colour.tex"] = table

@@ -1,0 +1,48 @@
+{
+  "config_hash": "46803f3f6e5711eb83b0de50cb1ac45f52b8453fc751e44f65d14d0adaee8ed5",
+  "created_at": "2026-12-16T13:42:03+0530",
+  "device": "cuda",
+  "env": "colored",
+  "env_steps": 1001472,
+  "final_success": 0.17578125,
+  "final_success_greedy": 0.00390625,
+  "git": {
+    "dirty": false,
+    "sha": "c2f7c41f5418542f3853af1c0fa6ee6a347935b0"
+  },
+  "gym_id": "MiniGrid-ColoredDoorKey-Min5-Max10-View3",
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gymnasium": "1.4.0",
+    "logical_cores": 16,
+    "minigrid": "3.3.0",
+    "numpy": "2.4.6",
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "ram_gb": 15.6,
+    "rl_lab": "1.0.0",
+    "torch": "2.14.1+cu126"
+  },
+  "llm_backend": "ollama",
+  "llm_model": "qwen2.5:7b-instruct",
+  "llm_provenance": [
+    {
+      "backend": "ollama",
+      "entries": 49928,
+      "mode": "replay",
+      "model": "qwen2.5:7b-instruct",
+      "sha256": "a2b28ac7616c28432988e5b0e00658a6a518ad5aa31cd18577f6900a3182690b",
+      "table": "results/llm/replay.jsonl.gz"
+    }
+  ],
+  "method": "teacher_llm_reflexion",
+  "peak_rss_mb": 1648.71875,
+  "run_id": "adhoc/teacher_llm_reflexion/colored/s1",
+  "seed": 1,
+  "status": "completed",
+  "total_steps": 1000000,
+  "updated_at": "2026-12-16T13:47:15+0530",
+  "updates": 489,
+  "wall_clock_s": 311.1377906000125
+}

@@ -1,0 +1,509 @@
+[adhoc/teacher_llm_reflexion/colored/s1] upd 1/489 steps 2,048 sps 2022 train=  -   lam=1.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 2/489 steps 4,096 sps 3169 train=0.00 lam=0.996
+[adhoc/teacher_llm_reflexion/colored/s1] upd 3/489 steps 6,144 sps 3309 train=0.00 lam=0.992
+[adhoc/teacher_llm_reflexion/colored/s1] upd 4/489 steps 8,192 sps 3240 train=0.00 lam=0.988
+[adhoc/teacher_llm_reflexion/colored/s1] upd 5/489 steps 10,240 sps 3257 train=0.00 lam=0.984
+[adhoc/teacher_llm_reflexion/colored/s1] upd 6/489 steps 12,288 sps 3045 train=0.00 lam=0.980
+[adhoc/teacher_llm_reflexion/colored/s1] upd 7/489 steps 14,336 sps 3150 train=  -   lam=0.975
+[adhoc/teacher_llm_reflexion/colored/s1] upd 8/489 steps 16,384 sps 2864 train=0.00 lam=0.971
+[adhoc/teacher_llm_reflexion/colored/s1] upd 9/489 steps 18,432 sps 3002 train=0.00 lam=0.967
+[adhoc/teacher_llm_reflexion/colored/s1] upd 10/489 steps 20,480 sps 3024 train=0.00 eval=0.00 lam=0.963
+[adhoc/teacher_llm_reflexion/colored/s1] upd 11/489 steps 22,528 sps 2988 train=0.00 lam=0.959
+[adhoc/teacher_llm_reflexion/colored/s1] upd 12/489 steps 24,576 sps 2963 train=0.00 lam=0.955
+[adhoc/teacher_llm_reflexion/colored/s1] upd 13/489 steps 26,624 sps 3033 train=0.00 lam=0.951
+[adhoc/teacher_llm_reflexion/colored/s1] upd 14/489 steps 28,672 sps 2927 train=  -   lam=0.947
+[adhoc/teacher_llm_reflexion/colored/s1] upd 15/489 steps 30,720 sps 3191 train=0.00 lam=0.943
+[adhoc/teacher_llm_reflexion/colored/s1] upd 16/489 steps 32,768 sps 3135 train=0.00 lam=0.939
+[adhoc/teacher_llm_reflexion/colored/s1] upd 17/489 steps 34,816 sps 3119 train=0.00 lam=0.934
+[adhoc/teacher_llm_reflexion/colored/s1] upd 18/489 steps 36,864 sps 3166 train=0.00 lam=0.930
+[adhoc/teacher_llm_reflexion/colored/s1] upd 19/489 steps 38,912 sps 2889 train=0.00 lam=0.926
+[adhoc/teacher_llm_reflexion/colored/s1] upd 20/489 steps 40,960 sps 2948 train=0.00 eval=0.00 lam=0.922
+[adhoc/teacher_llm_reflexion/colored/s1] upd 21/489 steps 43,008 sps 3140 train=  -   lam=0.918
+[adhoc/teacher_llm_reflexion/colored/s1] upd 22/489 steps 45,056 sps 3281 train=0.00 lam=0.914
+[adhoc/teacher_llm_reflexion/colored/s1] upd 23/489 steps 47,104 sps 3255 train=0.00 lam=0.910
+[adhoc/teacher_llm_reflexion/colored/s1] upd 24/489 steps 49,152 sps 3431 train=0.00 lam=0.906
+[adhoc/teacher_llm_reflexion/colored/s1] upd 25/489 steps 51,200 sps 3288 train=0.00 lam=0.902
+[adhoc/teacher_llm_reflexion/colored/s1] upd 26/489 steps 53,248 sps 3286 train=0.00 lam=0.898
+[adhoc/teacher_llm_reflexion/colored/s1] upd 27/489 steps 55,296 sps 3132 train=0.00 lam=0.893
+[adhoc/teacher_llm_reflexion/colored/s1] upd 28/489 steps 57,344 sps 3216 train=  -   lam=0.889
+[adhoc/teacher_llm_reflexion/colored/s1] upd 29/489 steps 59,392 sps 3282 train=0.00 lam=0.885
+[adhoc/teacher_llm_reflexion/colored/s1] upd 30/489 steps 61,440 sps 3330 train=0.00 eval=0.00 lam=0.881
+[adhoc/teacher_llm_reflexion/colored/s1] upd 31/489 steps 63,488 sps 2959 train=0.00 lam=0.877
+[adhoc/teacher_llm_reflexion/colored/s1] upd 32/489 steps 65,536 sps 3164 train=0.00 lam=0.873
+[adhoc/teacher_llm_reflexion/colored/s1] upd 33/489 steps 67,584 sps 3222 train=0.00 lam=0.869
+[adhoc/teacher_llm_reflexion/colored/s1] upd 34/489 steps 69,632 sps 3360 train=0.00 lam=0.865
+[adhoc/teacher_llm_reflexion/colored/s1] upd 35/489 steps 71,680 sps 3356 train=  -   lam=0.861
+[adhoc/teacher_llm_reflexion/colored/s1] upd 36/489 steps 73,728 sps 3131 train=0.00 lam=0.857
+[adhoc/teacher_llm_reflexion/colored/s1] upd 37/489 steps 75,776 sps 3262 train=0.00 lam=0.852
+[adhoc/teacher_llm_reflexion/colored/s1] upd 38/489 steps 77,824 sps 3189 train=0.00 lam=0.848
+[adhoc/teacher_llm_reflexion/colored/s1] upd 39/489 steps 79,872 sps 3134 train=0.00 lam=0.844
+[adhoc/teacher_llm_reflexion/colored/s1] upd 40/489 steps 81,920 sps 3227 train=0.00 eval=0.00 lam=0.840
+[adhoc/teacher_llm_reflexion/colored/s1] upd 41/489 steps 83,968 sps 3079 train=  -   lam=0.836
+[adhoc/teacher_llm_reflexion/colored/s1] upd 42/489 steps 86,016 sps 3064 train=0.00 lam=0.832
+[adhoc/teacher_llm_reflexion/colored/s1] upd 43/489 steps 88,064 sps 2922 train=0.00 lam=0.828
+[adhoc/teacher_llm_reflexion/colored/s1] upd 44/489 steps 90,112 sps 2949 train=0.00 lam=0.824
+[adhoc/teacher_llm_reflexion/colored/s1] upd 45/489 steps 92,160 sps 2862 train=0.00 lam=0.820
+[adhoc/teacher_llm_reflexion/colored/s1] upd 46/489 steps 94,208 sps 3016 train=0.00 lam=0.816
+[adhoc/teacher_llm_reflexion/colored/s1] upd 47/489 steps 96,256 sps 2868 train=0.00 lam=0.811
+[adhoc/teacher_llm_reflexion/colored/s1] upd 48/489 steps 98,304 sps 2976 train=  -   lam=0.807
+[adhoc/teacher_llm_reflexion/colored/s1] upd 49/489 steps 100,352 sps 3010 train=0.00 lam=0.803
+[adhoc/teacher_llm_reflexion/colored/s1] upd 50/489 steps 102,400 sps 2916 train=0.00 eval=0.00 lam=0.799
+[adhoc/teacher_llm_reflexion/colored/s1] upd 51/489 steps 104,448 sps 2610 train=0.00 lam=0.795
+[adhoc/teacher_llm_reflexion/colored/s1] upd 52/489 steps 106,496 sps 2758 train=0.00 lam=0.791
+[adhoc/teacher_llm_reflexion/colored/s1] upd 53/489 steps 108,544 sps 2796 train=0.00 lam=0.787
+[adhoc/teacher_llm_reflexion/colored/s1] upd 54/489 steps 110,592 sps 2919 train=0.00 lam=0.783
+[adhoc/teacher_llm_reflexion/colored/s1] upd 55/489 steps 112,640 sps 2856 train=  -   lam=0.779
+[adhoc/teacher_llm_reflexion/colored/s1] upd 56/489 steps 114,688 sps 2811 train=0.00 lam=0.775
+[adhoc/teacher_llm_reflexion/colored/s1] upd 57/489 steps 116,736 sps 2858 train=0.00 lam=0.770
+[adhoc/teacher_llm_reflexion/colored/s1] upd 58/489 steps 118,784 sps 2912 train=0.00 lam=0.766
+[adhoc/teacher_llm_reflexion/colored/s1] upd 59/489 steps 120,832 sps 3052 train=0.00 lam=0.762
+[adhoc/teacher_llm_reflexion/colored/s1] upd 60/489 steps 122,880 sps 2886 train=0.00 eval=0.00 lam=0.758
+[adhoc/teacher_llm_reflexion/colored/s1] upd 61/489 steps 124,928 sps 2786 train=0.00 lam=0.754
+[adhoc/teacher_llm_reflexion/colored/s1] upd 62/489 steps 126,976 sps 2723 train=  -   lam=0.750
+[adhoc/teacher_llm_reflexion/colored/s1] upd 63/489 steps 129,024 sps 2836 train=0.00 lam=0.746
+[adhoc/teacher_llm_reflexion/colored/s1] upd 64/489 steps 131,072 sps 2564 train=0.00 lam=0.742
+[adhoc/teacher_llm_reflexion/colored/s1] upd 65/489 steps 133,120 sps 2707 train=0.00 lam=0.738
+[adhoc/teacher_llm_reflexion/colored/s1] upd 66/489 steps 135,168 sps 2684 train=0.00 lam=0.734
+[adhoc/teacher_llm_reflexion/colored/s1] upd 67/489 steps 137,216 sps 2859 train=0.00 lam=0.730
+[adhoc/teacher_llm_reflexion/colored/s1] upd 68/489 steps 139,264 sps 3177 train=0.00 lam=0.725
+[adhoc/teacher_llm_reflexion/colored/s1] upd 69/489 steps 141,312 sps 3017 train=  -   lam=0.721
+[adhoc/teacher_llm_reflexion/colored/s1] upd 70/489 steps 143,360 sps 2895 train=0.00 eval=0.00 lam=0.717
+[adhoc/teacher_llm_reflexion/colored/s1] upd 71/489 steps 145,408 sps 2794 train=0.00 lam=0.713
+[adhoc/teacher_llm_reflexion/colored/s1] upd 72/489 steps 147,456 sps 2734 train=0.00 lam=0.709
+[adhoc/teacher_llm_reflexion/colored/s1] upd 73/489 steps 149,504 sps 2637 train=0.00 lam=0.705
+[adhoc/teacher_llm_reflexion/colored/s1] upd 74/489 steps 151,552 sps 3032 train=0.00 lam=0.701
+[adhoc/teacher_llm_reflexion/colored/s1] upd 75/489 steps 153,600 sps 2953 train=0.00 lam=0.697
+[adhoc/teacher_llm_reflexion/colored/s1] upd 76/489 steps 155,648 sps 2657 train=  -   lam=0.693
+[adhoc/teacher_llm_reflexion/colored/s1] upd 77/489 steps 157,696 sps 2745 train=0.00 lam=0.689
+[adhoc/teacher_llm_reflexion/colored/s1] upd 78/489 steps 159,744 sps 3026 train=0.00 lam=0.684
+[adhoc/teacher_llm_reflexion/colored/s1] upd 79/489 steps 161,792 sps 2884 train=0.00 lam=0.680
+[adhoc/teacher_llm_reflexion/colored/s1] upd 80/489 steps 163,840 sps 2918 train=0.00 eval=0.00 lam=0.676
+[adhoc/teacher_llm_reflexion/colored/s1] upd 81/489 steps 165,888 sps 2872 train=0.00 lam=0.672
+[adhoc/teacher_llm_reflexion/colored/s1] upd 82/489 steps 167,936 sps 3096 train=  -   lam=0.668
+[adhoc/teacher_llm_reflexion/colored/s1] upd 83/489 steps 169,984 sps 2752 train=0.00 lam=0.664
+[adhoc/teacher_llm_reflexion/colored/s1] upd 84/489 steps 172,032 sps 2798 train=0.00 lam=0.660
+[adhoc/teacher_llm_reflexion/colored/s1] upd 85/489 steps 174,080 sps 2619 train=0.12 lam=0.656
+[adhoc/teacher_llm_reflexion/colored/s1] upd 86/489 steps 176,128 sps 2510 train=0.00 lam=0.652
+[adhoc/teacher_llm_reflexion/colored/s1] upd 87/489 steps 178,176 sps 2602 train=0.00 lam=0.648
+[adhoc/teacher_llm_reflexion/colored/s1] upd 88/489 steps 180,224 sps 2755 train=0.00 lam=0.643
+[adhoc/teacher_llm_reflexion/colored/s1] upd 89/489 steps 182,272 sps 2878 train=0.00 lam=0.639
+[adhoc/teacher_llm_reflexion/colored/s1] upd 90/489 steps 184,320 sps 2828 train=0.00 eval=0.00 lam=0.635
+[adhoc/teacher_llm_reflexion/colored/s1] upd 91/489 steps 186,368 sps 2753 train=0.00 lam=0.631
+[adhoc/teacher_llm_reflexion/colored/s1] upd 92/489 steps 188,416 sps 2864 train=0.00 lam=0.627
+[adhoc/teacher_llm_reflexion/colored/s1] upd 93/489 steps 190,464 sps 2897 train=0.00 lam=0.623
+[adhoc/teacher_llm_reflexion/colored/s1] upd 94/489 steps 192,512 sps 2747 train=0.00 lam=0.619
+[adhoc/teacher_llm_reflexion/colored/s1] upd 95/489 steps 194,560 sps 3061 train=0.00 lam=0.615
+[adhoc/teacher_llm_reflexion/colored/s1] upd 96/489 steps 196,608 sps 2907 train=0.00 lam=0.611
+[adhoc/teacher_llm_reflexion/colored/s1] upd 97/489 steps 198,656 sps 2904 train=0.00 lam=0.607
+[adhoc/teacher_llm_reflexion/colored/s1] upd 98/489 steps 200,704 sps 3017 train=0.00 lam=0.602
+[adhoc/teacher_llm_reflexion/colored/s1] upd 99/489 steps 202,752 sps 2911 train=0.00 lam=0.598
+[adhoc/teacher_llm_reflexion/colored/s1] upd 100/489 steps 204,800 sps 2865 train=0.00 eval=0.00 lam=0.594
+[adhoc/teacher_llm_reflexion/colored/s1] upd 101/489 steps 206,848 sps 3216 train=0.00 lam=0.590
+[adhoc/teacher_llm_reflexion/colored/s1] upd 102/489 steps 208,896 sps 3344 train=0.00 lam=0.586
+[adhoc/teacher_llm_reflexion/colored/s1] upd 103/489 steps 210,944 sps 3214 train=0.00 lam=0.582
+[adhoc/teacher_llm_reflexion/colored/s1] upd 104/489 steps 212,992 sps 2987 train=0.00 lam=0.578
+[adhoc/teacher_llm_reflexion/colored/s1] upd 105/489 steps 215,040 sps 3178 train=0.00 lam=0.574
+[adhoc/teacher_llm_reflexion/colored/s1] upd 106/489 steps 217,088 sps 2798 train=0.00 lam=0.570
+[adhoc/teacher_llm_reflexion/colored/s1] upd 107/489 steps 219,136 sps 2995 train=0.00 lam=0.566
+[adhoc/teacher_llm_reflexion/colored/s1] upd 108/489 steps 221,184 sps 2909 train=0.00 lam=0.561
+[adhoc/teacher_llm_reflexion/colored/s1] upd 109/489 steps 223,232 sps 2762 train=0.00 lam=0.557
+[adhoc/teacher_llm_reflexion/colored/s1] upd 110/489 steps 225,280 sps 2905 train=0.00 eval=0.00 lam=0.553
+[adhoc/teacher_llm_reflexion/colored/s1] upd 111/489 steps 227,328 sps 2841 train=0.00 lam=0.549
+[adhoc/teacher_llm_reflexion/colored/s1] upd 112/489 steps 229,376 sps 3059 train=0.00 lam=0.545
+[adhoc/teacher_llm_reflexion/colored/s1] upd 113/489 steps 231,424 sps 3007 train=0.00 lam=0.541
+[adhoc/teacher_llm_reflexion/colored/s1] upd 114/489 steps 233,472 sps 3108 train=0.00 lam=0.537
+[adhoc/teacher_llm_reflexion/colored/s1] upd 115/489 steps 235,520 sps 2948 train=0.00 lam=0.533
+[adhoc/teacher_llm_reflexion/colored/s1] upd 116/489 steps 237,568 sps 2837 train=0.00 lam=0.529
+[adhoc/teacher_llm_reflexion/colored/s1] upd 117/489 steps 239,616 sps 3016 train=0.00 lam=0.525
+[adhoc/teacher_llm_reflexion/colored/s1] upd 118/489 steps 241,664 sps 3024 train=0.00 lam=0.520
+[adhoc/teacher_llm_reflexion/colored/s1] upd 119/489 steps 243,712 sps 2834 train=0.00 lam=0.516
+[adhoc/teacher_llm_reflexion/colored/s1] upd 120/489 steps 245,760 sps 2888 train=0.00 eval=0.00 lam=0.512
+[adhoc/teacher_llm_reflexion/colored/s1] upd 121/489 steps 247,808 sps 2686 train=0.00 lam=0.508
+[adhoc/teacher_llm_reflexion/colored/s1] upd 122/489 steps 249,856 sps 2877 train=0.00 lam=0.504
+[adhoc/teacher_llm_reflexion/colored/s1] upd 123/489 steps 251,904 sps 2886 train=0.00 lam=0.500
+[adhoc/teacher_llm_reflexion/colored/s1] upd 124/489 steps 253,952 sps 2865 train=0.00 lam=0.496
+[adhoc/teacher_llm_reflexion/colored/s1] upd 125/489 steps 256,000 sps 2892 train=0.00 lam=0.492
+[adhoc/teacher_llm_reflexion/colored/s1] upd 126/489 steps 258,048 sps 2793 train=0.00 lam=0.488
+[adhoc/teacher_llm_reflexion/colored/s1] upd 127/489 steps 260,096 sps 2883 train=0.00 lam=0.484
+[adhoc/teacher_llm_reflexion/colored/s1] upd 128/489 steps 262,144 sps 2815 train=0.00 lam=0.480
+[adhoc/teacher_llm_reflexion/colored/s1] upd 129/489 steps 264,192 sps 2862 train=0.00 lam=0.475
+[adhoc/teacher_llm_reflexion/colored/s1] upd 130/489 steps 266,240 sps 2842 train=0.00 eval=0.00 lam=0.471
+[adhoc/teacher_llm_reflexion/colored/s1] upd 131/489 steps 268,288 sps 2974 train=0.00 lam=0.467
+[adhoc/teacher_llm_reflexion/colored/s1] upd 132/489 steps 270,336 sps 2890 train=0.00 lam=0.463
+[adhoc/teacher_llm_reflexion/colored/s1] upd 133/489 steps 272,384 sps 3057 train=0.00 lam=0.459
+[adhoc/teacher_llm_reflexion/colored/s1] upd 134/489 steps 274,432 sps 3155 train=0.00 lam=0.455
+[adhoc/teacher_llm_reflexion/colored/s1] upd 135/489 steps 276,480 sps 3092 train=0.00 lam=0.451
+[adhoc/teacher_llm_reflexion/colored/s1] upd 136/489 steps 278,528 sps 2807 train=0.00 lam=0.447
+[adhoc/teacher_llm_reflexion/colored/s1] upd 137/489 steps 280,576 sps 2896 train=0.00 lam=0.443
+[adhoc/teacher_llm_reflexion/colored/s1] upd 138/489 steps 282,624 sps 2885 train=0.00 lam=0.439
+[adhoc/teacher_llm_reflexion/colored/s1] upd 139/489 steps 284,672 sps 2809 train=0.00 lam=0.434
+[adhoc/teacher_llm_reflexion/colored/s1] upd 140/489 steps 286,720 sps 2986 train=0.00 eval=0.00 lam=0.430
+[adhoc/teacher_llm_reflexion/colored/s1] upd 141/489 steps 288,768 sps 2763 train=0.00 lam=0.426
+[adhoc/teacher_llm_reflexion/colored/s1] upd 142/489 steps 290,816 sps 2868 train=0.00 lam=0.422
+[adhoc/teacher_llm_reflexion/colored/s1] upd 143/489 steps 292,864 sps 2909 train=0.00 lam=0.418
+[adhoc/teacher_llm_reflexion/colored/s1] upd 144/489 steps 294,912 sps 2984 train=0.00 lam=0.414
+[adhoc/teacher_llm_reflexion/colored/s1] upd 145/489 steps 296,960 sps 2735 train=0.00 lam=0.410
+[adhoc/teacher_llm_reflexion/colored/s1] upd 146/489 steps 299,008 sps 2737 train=0.00 lam=0.406
+[adhoc/teacher_llm_reflexion/colored/s1] upd 147/489 steps 301,056 sps 2921 train=0.00 lam=0.402
+[adhoc/teacher_llm_reflexion/colored/s1] upd 148/489 steps 303,104 sps 2922 train=0.06 lam=0.398
+[adhoc/teacher_llm_reflexion/colored/s1] upd 149/489 steps 305,152 sps 2868 train=0.00 lam=0.393
+[adhoc/teacher_llm_reflexion/colored/s1] upd 150/489 steps 307,200 sps 2925 train=0.00 eval=0.00 lam=0.389
+[adhoc/teacher_llm_reflexion/colored/s1] upd 151/489 steps 309,248 sps 2816 train=0.00 lam=0.385
+[adhoc/teacher_llm_reflexion/colored/s1] upd 152/489 steps 311,296 sps 2911 train=0.00 lam=0.381
+[adhoc/teacher_llm_reflexion/colored/s1] upd 153/489 steps 313,344 sps 2878 train=0.00 lam=0.377
+[adhoc/teacher_llm_reflexion/colored/s1] upd 154/489 steps 315,392 sps 3121 train=0.00 lam=0.373
+[adhoc/teacher_llm_reflexion/colored/s1] upd 155/489 steps 317,440 sps 2949 train=0.00 lam=0.369
+[adhoc/teacher_llm_reflexion/colored/s1] upd 156/489 steps 319,488 sps 2979 train=0.00 lam=0.365
+[adhoc/teacher_llm_reflexion/colored/s1] upd 157/489 steps 321,536 sps 2854 train=0.00 lam=0.361
+[adhoc/teacher_llm_reflexion/colored/s1] upd 158/489 steps 323,584 sps 2930 train=0.00 lam=0.357
+[adhoc/teacher_llm_reflexion/colored/s1] upd 159/489 steps 325,632 sps 2966 train=0.00 lam=0.352
+[adhoc/teacher_llm_reflexion/colored/s1] upd 160/489 steps 327,680 sps 2931 train=0.00 eval=0.00 lam=0.348
+[adhoc/teacher_llm_reflexion/colored/s1] upd 161/489 steps 329,728 sps 2809 train=0.00 lam=0.344
+[adhoc/teacher_llm_reflexion/colored/s1] upd 162/489 steps 331,776 sps 2883 train=0.00 lam=0.340
+[adhoc/teacher_llm_reflexion/colored/s1] upd 163/489 steps 333,824 sps 2931 train=0.00 lam=0.336
+[adhoc/teacher_llm_reflexion/colored/s1] upd 164/489 steps 335,872 sps 2769 train=0.00 lam=0.332
+[adhoc/teacher_llm_reflexion/colored/s1] upd 165/489 steps 337,920 sps 2648 train=0.00 lam=0.328
+[adhoc/teacher_llm_reflexion/colored/s1] upd 166/489 steps 339,968 sps 2709 train=0.00 lam=0.324
+[adhoc/teacher_llm_reflexion/colored/s1] upd 167/489 steps 342,016 sps 2832 train=0.00 lam=0.320
+[adhoc/teacher_llm_reflexion/colored/s1] upd 168/489 steps 344,064 sps 2811 train=0.00 lam=0.316
+[adhoc/teacher_llm_reflexion/colored/s1] upd 169/489 steps 346,112 sps 2813 train=0.00 lam=0.311
+[adhoc/teacher_llm_reflexion/colored/s1] upd 170/489 steps 348,160 sps 2837 train=0.00 eval=0.00 lam=0.307
+[adhoc/teacher_llm_reflexion/colored/s1] upd 171/489 steps 350,208 sps 2892 train=0.00 lam=0.303
+[adhoc/teacher_llm_reflexion/colored/s1] upd 172/489 steps 352,256 sps 2921 train=0.00 lam=0.299
+[adhoc/teacher_llm_reflexion/colored/s1] upd 173/489 steps 354,304 sps 2975 train=0.00 lam=0.295
+[adhoc/teacher_llm_reflexion/colored/s1] upd 174/489 steps 356,352 sps 3060 train=0.00 lam=0.291
+[adhoc/teacher_llm_reflexion/colored/s1] upd 175/489 steps 358,400 sps 3045 train=0.00 lam=0.287
+[adhoc/teacher_llm_reflexion/colored/s1] upd 176/489 steps 360,448 sps 2748 train=0.00 lam=0.283
+[adhoc/teacher_llm_reflexion/colored/s1] upd 177/489 steps 362,496 sps 2794 train=0.00 lam=0.279
+[adhoc/teacher_llm_reflexion/colored/s1] upd 178/489 steps 364,544 sps 2869 train=0.00 lam=0.275
+[adhoc/teacher_llm_reflexion/colored/s1] upd 179/489 steps 366,592 sps 2745 train=0.00 lam=0.270
+[adhoc/teacher_llm_reflexion/colored/s1] upd 180/489 steps 368,640 sps 2752 train=0.00 eval=0.00 lam=0.266
+[adhoc/teacher_llm_reflexion/colored/s1] upd 181/489 steps 370,688 sps 2769 train=0.00 lam=0.262
+[adhoc/teacher_llm_reflexion/colored/s1] upd 182/489 steps 372,736 sps 2973 train=0.00 lam=0.258
+[adhoc/teacher_llm_reflexion/colored/s1] upd 183/489 steps 374,784 sps 2924 train=0.00 lam=0.254
+[adhoc/teacher_llm_reflexion/colored/s1] upd 184/489 steps 376,832 sps 2597 train=0.00 lam=0.250
+[adhoc/teacher_llm_reflexion/colored/s1] upd 185/489 steps 378,880 sps 2762 train=0.00 lam=0.246
+[adhoc/teacher_llm_reflexion/colored/s1] upd 186/489 steps 380,928 sps 2961 train=0.00 lam=0.242
+[adhoc/teacher_llm_reflexion/colored/s1] upd 187/489 steps 382,976 sps 2944 train=0.00 lam=0.238
+[adhoc/teacher_llm_reflexion/colored/s1] upd 188/489 steps 385,024 sps 3017 train=0.00 lam=0.234
+[adhoc/teacher_llm_reflexion/colored/s1] upd 189/489 steps 387,072 sps 2849 train=0.00 lam=0.230
+[adhoc/teacher_llm_reflexion/colored/s1] upd 190/489 steps 389,120 sps 3021 train=0.00 eval=0.00 lam=0.225
+[adhoc/teacher_llm_reflexion/colored/s1] upd 191/489 steps 391,168 sps 2864 train=0.00 lam=0.221
+[adhoc/teacher_llm_reflexion/colored/s1] upd 192/489 steps 393,216 sps 2971 train=0.00 lam=0.217
+[adhoc/teacher_llm_reflexion/colored/s1] upd 193/489 steps 395,264 sps 2847 train=0.00 lam=0.213
+[adhoc/teacher_llm_reflexion/colored/s1] upd 194/489 steps 397,312 sps 2889 train=0.00 lam=0.209
+[adhoc/teacher_llm_reflexion/colored/s1] upd 195/489 steps 399,360 sps 2854 train=0.00 lam=0.205
+[adhoc/teacher_llm_reflexion/colored/s1] upd 196/489 steps 401,408 sps 2948 train=0.00 lam=0.201
+[adhoc/teacher_llm_reflexion/colored/s1] upd 197/489 steps 403,456 sps 2938 train=0.00 lam=0.197
+[adhoc/teacher_llm_reflexion/colored/s1] upd 198/489 steps 405,504 sps 2899 train=0.00 lam=0.193
+[adhoc/teacher_llm_reflexion/colored/s1] upd 199/489 steps 407,552 sps 3081 train=0.00 lam=0.189
+[adhoc/teacher_llm_reflexion/colored/s1] upd 200/489 steps 409,600 sps 2860 train=0.00 eval=0.00 lam=0.184
+[adhoc/teacher_llm_reflexion/colored/s1] upd 201/489 steps 411,648 sps 2914 train=0.00 lam=0.180
+[adhoc/teacher_llm_reflexion/colored/s1] upd 202/489 steps 413,696 sps 2772 train=0.00 lam=0.176
+[adhoc/teacher_llm_reflexion/colored/s1] upd 203/489 steps 415,744 sps 3006 train=0.00 lam=0.172
+[adhoc/teacher_llm_reflexion/colored/s1] upd 204/489 steps 417,792 sps 2851 train=0.00 lam=0.168
+[adhoc/teacher_llm_reflexion/colored/s1] upd 205/489 steps 419,840 sps 3027 train=0.00 lam=0.164
+[adhoc/teacher_llm_reflexion/colored/s1] upd 206/489 steps 421,888 sps 2883 train=0.00 lam=0.160
+[adhoc/teacher_llm_reflexion/colored/s1] upd 207/489 steps 423,936 sps 2700 train=0.00 lam=0.156
+[adhoc/teacher_llm_reflexion/colored/s1] upd 208/489 steps 425,984 sps 2805 train=0.00 lam=0.152
+[adhoc/teacher_llm_reflexion/colored/s1] upd 209/489 steps 428,032 sps 2807 train=0.00 lam=0.148
+[adhoc/teacher_llm_reflexion/colored/s1] upd 210/489 steps 430,080 sps 2891 train=0.00 eval=0.00 lam=0.143
+[adhoc/teacher_llm_reflexion/colored/s1] upd 211/489 steps 432,128 sps 2992 train=0.00 lam=0.139
+[adhoc/teacher_llm_reflexion/colored/s1] upd 212/489 steps 434,176 sps 2793 train=0.00 lam=0.135
+[adhoc/teacher_llm_reflexion/colored/s1] upd 213/489 steps 436,224 sps 2927 train=0.00 lam=0.131
+[adhoc/teacher_llm_reflexion/colored/s1] upd 214/489 steps 438,272 sps 2719 train=0.00 lam=0.127
+[adhoc/teacher_llm_reflexion/colored/s1] upd 215/489 steps 440,320 sps 2723 train=0.00 lam=0.123
+[adhoc/teacher_llm_reflexion/colored/s1] upd 216/489 steps 442,368 sps 2803 train=0.00 lam=0.119
+[adhoc/teacher_llm_reflexion/colored/s1] upd 217/489 steps 444,416 sps 2745 train=0.00 lam=0.115
+[adhoc/teacher_llm_reflexion/colored/s1] upd 218/489 steps 446,464 sps 2976 train=0.00 lam=0.111
+[adhoc/teacher_llm_reflexion/colored/s1] upd 219/489 steps 448,512 sps 2855 train=0.00 lam=0.107
+[adhoc/teacher_llm_reflexion/colored/s1] upd 220/489 steps 450,560 sps 2904 train=0.00 eval=0.00 lam=0.102
+[adhoc/teacher_llm_reflexion/colored/s1] upd 221/489 steps 452,608 sps 2880 train=0.00 lam=0.098
+[adhoc/teacher_llm_reflexion/colored/s1] upd 222/489 steps 454,656 sps 2978 train=0.00 lam=0.094
+[adhoc/teacher_llm_reflexion/colored/s1] upd 223/489 steps 456,704 sps 2892 train=0.00 lam=0.090
+[adhoc/teacher_llm_reflexion/colored/s1] upd 224/489 steps 458,752 sps 2912 train=0.00 lam=0.086
+[adhoc/teacher_llm_reflexion/colored/s1] upd 225/489 steps 460,800 sps 2917 train=0.00 lam=0.082
+[adhoc/teacher_llm_reflexion/colored/s1] upd 226/489 steps 462,848 sps 2841 train=0.00 lam=0.078
+[adhoc/teacher_llm_reflexion/colored/s1] upd 227/489 steps 464,896 sps 2968 train=0.00 lam=0.074
+[adhoc/teacher_llm_reflexion/colored/s1] upd 228/489 steps 466,944 sps 2963 train=0.00 lam=0.070
+[adhoc/teacher_llm_reflexion/colored/s1] upd 229/489 steps 468,992 sps 2882 train=0.00 lam=0.066
+[adhoc/teacher_llm_reflexion/colored/s1] upd 230/489 steps 471,040 sps 3176 train=0.00 eval=0.00 lam=0.061
+[adhoc/teacher_llm_reflexion/colored/s1] upd 231/489 steps 473,088 sps 2857 train=0.00 lam=0.057
+[adhoc/teacher_llm_reflexion/colored/s1] upd 232/489 steps 475,136 sps 2887 train=0.00 lam=0.053
+[adhoc/teacher_llm_reflexion/colored/s1] upd 233/489 steps 477,184 sps 3066 train=0.00 lam=0.049
+[adhoc/teacher_llm_reflexion/colored/s1] upd 234/489 steps 479,232 sps 3121 train=0.00 lam=0.045
+[adhoc/teacher_llm_reflexion/colored/s1] upd 235/489 steps 481,280 sps 3022 train=0.00 lam=0.041
+[adhoc/teacher_llm_reflexion/colored/s1] upd 236/489 steps 483,328 sps 2972 train=0.00 lam=0.037
+[adhoc/teacher_llm_reflexion/colored/s1] upd 237/489 steps 485,376 sps 2951 train=0.00 lam=0.033
+[adhoc/teacher_llm_reflexion/colored/s1] upd 238/489 steps 487,424 sps 2614 train=0.00 lam=0.029
+[adhoc/teacher_llm_reflexion/colored/s1] upd 239/489 steps 489,472 sps 2666 train=0.00 lam=0.025
+[adhoc/teacher_llm_reflexion/colored/s1] upd 240/489 steps 491,520 sps 2761 train=0.00 eval=0.00 lam=0.020
+[adhoc/teacher_llm_reflexion/colored/s1] upd 241/489 steps 493,568 sps 2790 train=0.00 lam=0.016
+[adhoc/teacher_llm_reflexion/colored/s1] upd 242/489 steps 495,616 sps 3085 train=0.00 lam=0.012
+[adhoc/teacher_llm_reflexion/colored/s1] upd 243/489 steps 497,664 sps 3181 train=0.00 lam=0.008
+[adhoc/teacher_llm_reflexion/colored/s1] upd 244/489 steps 499,712 sps 2877 train=0.06 lam=0.004
+[adhoc/teacher_llm_reflexion/colored/s1] upd 245/489 steps 501,760 sps 4469 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 246/489 steps 503,808 sps 4790 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 247/489 steps 505,856 sps 4615 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 248/489 steps 507,904 sps 4406 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 249/489 steps 509,952 sps 5239 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 250/489 steps 512,000 sps 5066 train=0.06 eval=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 251/489 steps 514,048 sps 4702 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 252/489 steps 516,096 sps 4731 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 253/489 steps 518,144 sps 4913 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 254/489 steps 520,192 sps 5146 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 255/489 steps 522,240 sps 5188 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 256/489 steps 524,288 sps 4897 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 257/489 steps 526,336 sps 5119 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 258/489 steps 528,384 sps 4391 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 259/489 steps 530,432 sps 4814 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 260/489 steps 532,480 sps 4894 train=0.00 eval=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 261/489 steps 534,528 sps 4659 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 262/489 steps 536,576 sps 4459 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 263/489 steps 538,624 sps 4547 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 264/489 steps 540,672 sps 4733 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 265/489 steps 542,720 sps 4705 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 266/489 steps 544,768 sps 4911 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 267/489 steps 546,816 sps 4470 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 268/489 steps 548,864 sps 4105 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 269/489 steps 550,912 sps 4385 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 270/489 steps 552,960 sps 4293 train=0.06 eval=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 271/489 steps 555,008 sps 4201 train=0.15 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 272/489 steps 557,056 sps 4759 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 273/489 steps 559,104 sps 4130 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 274/489 steps 561,152 sps 4257 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 275/489 steps 563,200 sps 4347 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 276/489 steps 565,248 sps 4605 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 277/489 steps 567,296 sps 4863 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 278/489 steps 569,344 sps 4473 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 279/489 steps 571,392 sps 4620 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 280/489 steps 573,440 sps 4753 train=0.00 eval=0.03 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 281/489 steps 575,488 sps 4984 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 282/489 steps 577,536 sps 4905 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 283/489 steps 579,584 sps 4362 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 284/489 steps 581,632 sps 4330 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 285/489 steps 583,680 sps 4709 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 286/489 steps 585,728 sps 3464 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 287/489 steps 587,776 sps 3464 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 288/489 steps 589,824 sps 3671 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 289/489 steps 591,872 sps 3645 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 290/489 steps 593,920 sps 3583 train=0.00 eval=0.03 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 291/489 steps 595,968 sps 3917 train=0.21 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 292/489 steps 598,016 sps 3975 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 293/489 steps 600,064 sps 3121 train=0.20 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 294/489 steps 602,112 sps 2803 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 295/489 steps 604,160 sps 3250 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 296/489 steps 606,208 sps 3369 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 297/489 steps 608,256 sps 2510 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 298/489 steps 610,304 sps 4655 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 299/489 steps 612,352 sps 2575 train=0.23 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 300/489 steps 614,400 sps 4464 train=0.00 eval=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 301/489 steps 616,448 sps 4431 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 302/489 steps 618,496 sps 2662 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 303/489 steps 620,544 sps 4596 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 304/489 steps 622,592 sps 4980 train=0.15 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 305/489 steps 624,640 sps 4804 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 306/489 steps 626,688 sps 4809 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 307/489 steps 628,736 sps 4997 train=0.24 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 308/489 steps 630,784 sps 5198 train=0.15 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 309/489 steps 632,832 sps 4427 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 310/489 steps 634,880 sps 4263 train=0.00 eval=0.09 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 311/489 steps 636,928 sps 4829 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 312/489 steps 638,976 sps 4710 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 313/489 steps 641,024 sps 4888 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 314/489 steps 643,072 sps 4539 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 315/489 steps 645,120 sps 4826 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 316/489 steps 647,168 sps 4925 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 317/489 steps 649,216 sps 4700 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 318/489 steps 651,264 sps 5082 train=0.09 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 319/489 steps 653,312 sps 4821 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 320/489 steps 655,360 sps 4892 train=0.20 eval=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 321/489 steps 657,408 sps 4668 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 322/489 steps 659,456 sps 4212 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 323/489 steps 661,504 sps 4316 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 324/489 steps 663,552 sps 4104 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 325/489 steps 665,600 sps 4163 train=0.15 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 326/489 steps 667,648 sps 4489 train=0.21 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 327/489 steps 669,696 sps 4262 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 328/489 steps 671,744 sps 4485 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 329/489 steps 673,792 sps 4635 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 330/489 steps 675,840 sps 4381 train=0.06 eval=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 331/489 steps 677,888 sps 4635 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 332/489 steps 679,936 sps 4468 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 333/489 steps 681,984 sps 3071 train=0.15 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 334/489 steps 684,032 sps 2639 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 335/489 steps 686,080 sps 4626 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 336/489 steps 688,128 sps 2389 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 337/489 steps 690,176 sps 5064 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 338/489 steps 692,224 sps 2353 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 339/489 steps 694,272 sps 3472 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 340/489 steps 696,320 sps 2302 train=0.20 eval=0.09 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 341/489 steps 698,368 sps 4642 train=0.17 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 342/489 steps 700,416 sps 4352 train=0.27 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 343/489 steps 702,464 sps 2747 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 344/489 steps 704,512 sps 4392 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 345/489 steps 706,560 sps 4211 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 346/489 steps 708,608 sps 4798 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 347/489 steps 710,656 sps 5066 train=0.33 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 348/489 steps 712,704 sps 4734 train=0.18 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 349/489 steps 714,752 sps 4650 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 350/489 steps 716,800 sps 4919 train=0.00 eval=0.03 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 351/489 steps 718,848 sps 4185 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 352/489 steps 720,896 sps 4967 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 353/489 steps 722,944 sps 4751 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 354/489 steps 724,992 sps 4581 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 355/489 steps 727,040 sps 4968 train=0.20 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 356/489 steps 729,088 sps 4913 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 357/489 steps 731,136 sps 4882 train=0.24 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 358/489 steps 733,184 sps 4469 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 359/489 steps 735,232 sps 5395 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 360/489 steps 737,280 sps 4741 train=0.07 eval=0.09 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 361/489 steps 739,328 sps 4387 train=0.18 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 362/489 steps 741,376 sps 4322 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 363/489 steps 743,424 sps 4686 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 364/489 steps 745,472 sps 4921 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 365/489 steps 747,520 sps 4866 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 366/489 steps 749,568 sps 4845 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 367/489 steps 751,616 sps 4851 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 368/489 steps 753,664 sps 4983 train=0.24 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 369/489 steps 755,712 sps 4753 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 370/489 steps 757,760 sps 4822 train=0.08 eval=0.09 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 371/489 steps 759,808 sps 4286 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 372/489 steps 761,856 sps 5002 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 373/489 steps 763,904 sps 4506 train=0.15 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 374/489 steps 765,952 sps 4578 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 375/489 steps 768,000 sps 4775 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 376/489 steps 770,048 sps 5076 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 377/489 steps 772,096 sps 4677 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 378/489 steps 774,144 sps 4771 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 379/489 steps 776,192 sps 5174 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 380/489 steps 778,240 sps 4784 train=0.08 eval=0.09 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 381/489 steps 780,288 sps 4758 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 382/489 steps 782,336 sps 4553 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 383/489 steps 784,384 sps 5052 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 384/489 steps 786,432 sps 4944 train=0.15 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 385/489 steps 788,480 sps 5093 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 386/489 steps 790,528 sps 4882 train=0.17 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 387/489 steps 792,576 sps 4762 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 388/489 steps 794,624 sps 4667 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 389/489 steps 796,672 sps 4474 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 390/489 steps 798,720 sps 4488 train=0.06 eval=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 391/489 steps 800,768 sps 4733 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 392/489 steps 802,816 sps 4902 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 393/489 steps 804,864 sps 4476 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 394/489 steps 806,912 sps 4750 train=0.20 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 395/489 steps 808,960 sps 4736 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 396/489 steps 811,008 sps 4643 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 397/489 steps 813,056 sps 4742 train=0.19 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 398/489 steps 815,104 sps 5064 train=0.20 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 399/489 steps 817,152 sps 4972 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 400/489 steps 819,200 sps 4759 train=0.17 eval=0.16 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 401/489 steps 821,248 sps 3779 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 402/489 steps 823,296 sps 3854 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 403/489 steps 825,344 sps 4378 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 404/489 steps 827,392 sps 4578 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 405/489 steps 829,440 sps 4604 train=0.21 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 406/489 steps 831,488 sps 4465 train=0.21 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 407/489 steps 833,536 sps 4422 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 408/489 steps 835,584 sps 4134 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 409/489 steps 837,632 sps 4223 train=0.19 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 410/489 steps 839,680 sps 4176 train=0.13 eval=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 411/489 steps 841,728 sps 4121 train=0.19 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 412/489 steps 843,776 sps 4330 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 413/489 steps 845,824 sps 4531 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 414/489 steps 847,872 sps 4393 train=0.15 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 415/489 steps 849,920 sps 4337 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 416/489 steps 851,968 sps 4211 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 417/489 steps 854,016 sps 4084 train=0.24 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 418/489 steps 856,064 sps 4218 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 419/489 steps 858,112 sps 4669 train=0.20 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 420/489 steps 860,160 sps 4244 train=0.20 eval=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 421/489 steps 862,208 sps 4165 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 422/489 steps 864,256 sps 4631 train=0.19 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 423/489 steps 866,304 sps 4257 train=0.10 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 424/489 steps 868,352 sps 4580 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 425/489 steps 870,400 sps 4916 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 426/489 steps 872,448 sps 4473 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 427/489 steps 874,496 sps 4326 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 428/489 steps 876,544 sps 4962 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 429/489 steps 878,592 sps 4901 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 430/489 steps 880,640 sps 4358 train=0.20 eval=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 431/489 steps 882,688 sps 4926 train=0.11 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 432/489 steps 884,736 sps 4260 train=0.18 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 433/489 steps 886,784 sps 4385 train=0.14 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 434/489 steps 888,832 sps 4886 train=0.29 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 435/489 steps 890,880 sps 4285 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 436/489 steps 892,928 sps 4815 train=0.25 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 437/489 steps 894,976 sps 4690 train=0.31 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 438/489 steps 897,024 sps 4619 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 439/489 steps 899,072 sps 4576 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 440/489 steps 901,120 sps 4515 train=0.27 eval=0.16 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 441/489 steps 903,168 sps 4412 train=0.25 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 442/489 steps 905,216 sps 4743 train=0.25 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 443/489 steps 907,264 sps 4368 train=0.25 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 444/489 steps 909,312 sps 4296 train=0.08 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 445/489 steps 911,360 sps 4066 train=0.20 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 446/489 steps 913,408 sps 4309 train=0.32 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 447/489 steps 915,456 sps 4558 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 448/489 steps 917,504 sps 4693 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 449/489 steps 919,552 sps 4496 train=0.29 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 450/489 steps 921,600 sps 5022 train=0.13 eval=0.19 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 451/489 steps 923,648 sps 4300 train=0.18 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 452/489 steps 925,696 sps 4782 train=0.29 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 453/489 steps 927,744 sps 4407 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 454/489 steps 929,792 sps 4441 train=0.17 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 455/489 steps 931,840 sps 4603 train=0.24 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 456/489 steps 933,888 sps 4491 train=0.09 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 457/489 steps 935,936 sps 4281 train=0.19 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 458/489 steps 937,984 sps 4734 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 459/489 steps 940,032 sps 4583 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 460/489 steps 942,080 sps 4501 train=0.12 eval=0.16 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 461/489 steps 944,128 sps 4341 train=0.38 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 462/489 steps 946,176 sps 4581 train=0.21 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 463/489 steps 948,224 sps 4296 train=0.38 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 464/489 steps 950,272 sps 4219 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 465/489 steps 952,320 sps 4632 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 466/489 steps 954,368 sps 4690 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 467/489 steps 956,416 sps 4373 train=0.53 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 468/489 steps 958,464 sps 4302 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 469/489 steps 960,512 sps 4327 train=0.19 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 470/489 steps 962,560 sps 4482 train=0.58 eval=0.19 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 471/489 steps 964,608 sps 4482 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 472/489 steps 966,656 sps 4718 train=0.09 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 473/489 steps 968,704 sps 4422 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 474/489 steps 970,752 sps 4259 train=0.06 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 475/489 steps 972,800 sps 4775 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 476/489 steps 974,848 sps 4422 train=0.33 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 477/489 steps 976,896 sps 4549 train=0.18 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 478/489 steps 978,944 sps 4300 train=0.21 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 479/489 steps 980,992 sps 4398 train=0.33 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 480/489 steps 983,040 sps 4866 train=0.29 eval=0.22 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 481/489 steps 985,088 sps 4642 train=0.25 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 482/489 steps 987,136 sps 4361 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 483/489 steps 989,184 sps 4412 train=0.12 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 484/489 steps 991,232 sps 4823 train=0.07 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 485/489 steps 993,280 sps 4604 train=0.13 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 486/489 steps 995,328 sps 4901 train=0.39 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 487/489 steps 997,376 sps 4810 train=0.20 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 488/489 steps 999,424 sps 4548 train=0.00 lam=0.000
+[adhoc/teacher_llm_reflexion/colored/s1] upd 489/489 steps 1,001,472 sps 4512 train=0.20 eval=0.19 lam=0.000
+{
+  "episodes": 256,
+  "teacher": "off",
+  "stochastic": {
+    "episodes": 256,
+    "success": 0.17578125,
+    "mean_return": 0.11676562499999998,
+    "mean_length": 133.46875,
+    "lava": 0.0,
+    "timeout": 0.82421875
+  },
+  "greedy": {
+    "episodes": 256,
+    "success": 0.00390625,
+    "mean_return": 0.0036953125,
+    "mean_length": 149.44921875,
+    "lava": 0.0,
+    "timeout": 0.99609375
+  }
+}

@@ -9,6 +9,17 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - Lighthouse budgets measured on the production site after every production deployment,
   weekly and on demand (`.github/workflows/lighthouse-production.yml`).
+- Replay mode for the LLM teacher: `results/llm/replay.jsonl.gz` holds the 49,928 answers
+  the committed runs used, and `rl-lab train|sweep --replay` serves every planner and
+  reflector answer from it without a model server, failing loudly on a request it cannot
+  answer. `rl-lab replay export|verify` writes the table from the response cache and checks
+  it against every committed run. The Docker image includes the table.
+- Run manifests record what served the LLM's answers (`llm_provenance`): the Ollama server
+  version and the model's digest and quantisation, or the replay table's sha256.
+- `results/repro/`: an independent from-scratch rerun and replayed reruns on the training
+  environment and on the locked CPU environment, each compared with the committed run.
+- README section "Exact environment and GPU": what produced the results (torch
+  2.14.1+cu126 on CUDA) and how to install it, since the lock file gives the CPU build.
 - Tests behind the `slow`, `perf` and `ollama` markers, which were declared but unused: the
   README quick start reaches its stated success (`make test-slow`), throughput budgets for
   vector-env stepping and PPO and oracle-teacher rollouts (`make test-perf`, also run in
@@ -16,6 +27,12 @@ All notable changes to this project are documented here. The format follows
   (`make test-ollama`). Selected without a server, the live tests fail rather than skip.
 
 ### Fixed
+- The README and the report claimed the LLM-teacher runs reproduce from the configs and
+  said a rerun "may change some plans". They do not: the model answers differently when asked
+  again (45 of 90 situations in the cache-off runs; 9 of 18 and 0.02 success instead of
+  0.04 to 0.18 in an independent rerun). Both now say so and point to `--replay`.
+- ADR-0010 said the network was trained on the CPU; the runs trained on the GPU (ADR-0005).
+  CONTRIBUTING and the Dockerfile now point to the README's environment section.
 - The quick start trained the oracle teacher for 200k steps. `--steps` also shortens the
   teacher's anneal, so the student was on its own after 100k steps and ended near zero
   success. It now trains 400k steps, which ends at 0.90 on a laptop CPU, and the README

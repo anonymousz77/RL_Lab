@@ -61,6 +61,35 @@ class OllamaBackend:
         self._client.close()
 
 
+def server_info(base_url: str, model: str, timeout_s: float = 5.0) -> dict[str, object]:
+    """Server version and the model build behind ``model``, recorded in each run's manifest.
+
+    The answers a model gives depend on the exact weights and server, so a run records the
+    Ollama version (``/api/version``) and the model's digest and quantisation (``/api/tags``).
+    Fields that cannot be read are ``None`` and ``error`` says why.
+    """
+    base = base_url.rstrip("/")
+    info: dict[str, object] = {"server_version": None, "model_digest": None, "quantization": None}
+    try:
+        version = httpx.get(f"{base}/api/version", timeout=timeout_s)
+        version.raise_for_status()
+        info["server_version"] = str(version.json()["version"])
+        tags = httpx.get(f"{base}/api/tags", timeout=timeout_s)
+        tags.raise_for_status()
+        models = tags.json().get("models", [])
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        info["error"] = f"{type(exc).__name__}: {exc}"[:200]
+        return info
+    wanted = {model, model if ":" in model else f"{model}:latest"}
+    entry = next((m for m in models if {m.get("name"), m.get("model")} & wanted), None)
+    if entry is None:
+        info["error"] = f"model {model!r} is not installed on the server"
+        return info
+    info["model_digest"] = entry.get("digest")
+    info["quantization"] = (entry.get("details") or {}).get("quantization_level")
+    return info
+
+
 # ---------------------------------------------------------------- server residency helpers
 # Used by the sweep scheduler to budget memory for models that are (or will be) loaded.
 

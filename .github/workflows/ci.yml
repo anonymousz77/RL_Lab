@@ -104,6 +104,8 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Train two updates inside the image
         run: docker run --rm rl-lab:ci train --config configs/methods/ppo.yaml --env simple --steps 4096 --set run.final_eval_episodes=4 --set run.eval_episodes=2
+      - name: Replay an LLM-teacher run inside the image (committed answers, no model server)
+        run: docker run --rm rl-lab:ci train --config configs/methods/teacher_llm.yaml --env colored --steps 4096 --replay --set run.final_eval_episodes=4 --set run.eval_episodes=2
 
   secrets:
     name: secret scan
