@@ -9,10 +9,11 @@ from pathlib import Path
 import numpy as np
 import onnx
 import pandas as pd
+import pytest
 
 from rl_lab.envs import make_env
 from rl_lab.export.cli import MANIFEST_VERSION, SITE_METHODS, pick_runs, run_export
-from rl_lab.export.episodes import layout, parity_fixtures, rollout
+from rl_lab.export.episodes import layout, parity_fixtures, rollout, teacher_trace
 from rl_lab.export.onnx import export_onnx, load_actor_critic
 from rl_lab.train.trainer import Trainer
 from tests.test_trainer import tiny
@@ -140,3 +141,8 @@ def test_export_covers_only_the_students_the_site_shows() -> None:
     )
     assert SITE_METHODS == ("ppo", "teacher_llm", "teacher_llm_reflexion")
     assert set(pick_runs(registry, "simple")) == set(SITE_METHODS)
+
+
+def test_teacher_trace_requires_the_run_events(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        teacher_trace(tmp_path / "missing" / "events.jsonl")

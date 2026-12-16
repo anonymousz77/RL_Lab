@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { liveMegabytes, renderPage, robotsTxt, sitemapXml, type SiteContext } from "../src/build/plugin.ts";
+import { demoGaps, liveMegabytes, renderPage, robotsTxt, sitemapXml, type SiteContext } from "../src/build/plugin.ts";
 import type { DemoManifest, EnvDemo } from "../src/demo/types.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -106,5 +106,32 @@ describe("live-mode download size", () => {
     const manifest = { envs: { simple: envDemo(Object.keys(sizes), undefined) } } as DemoManifest;
     expect(liveMegabytes(root, manifest)).toBeCloseTo(6, 6);
     fs.rmSync(root, { recursive: true, force: true });
+  });
+});
+
+const asTraces = (t: Record<string, unknown>): EnvDemo["traces"] => t as unknown as EnvDemo["traces"];
+
+describe("demoGaps", () => {
+  const trace = { plans: { "Agent sees <key>": [] }, reflections: [{}] };
+  const demo = ["ppo", "teacher_llm", "teacher_llm_reflexion"];
+
+  it("accepts a complete export", () => {
+    const manifest = {
+      envs: { simple: envDemo(demo, asTraces({ teacher_llm: trace, teacher_llm_reflexion: trace })) },
+    } as DemoManifest;
+    expect(demoGaps(manifest, ["simple"])).toEqual([]);
+  });
+
+  it("flags teacher traces with no recorded planner calls or reflections", () => {
+    const empty = { plans: {}, reflections: [] };
+    const manifest = {
+      envs: {
+        simple: envDemo(demo, asTraces({ teacher_llm: empty, teacher_llm_reflexion: { ...trace, reflections: [] } })),
+      },
+    } as DemoManifest;
+    expect(demoGaps(manifest, ["simple"])).toEqual([
+      "simple/teacher_llm: empty teacher trace",
+      "simple/teacher_llm_reflexion: empty teacher trace",
+    ]);
   });
 });

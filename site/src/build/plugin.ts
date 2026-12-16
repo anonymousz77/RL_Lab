@@ -61,7 +61,16 @@ export function demoGaps(manifest: DemoManifest, tasks: readonly string[]): stri
       if (!env.models[m]) gaps.push(`${task}/${m}: no ONNX policy`);
       if (env.layouts.some((l) => !l.episodes[m])) gaps.push(`${task}/${m}: missing episodes`);
     }
-    for (const m of ROUTE_METHODS) if (!env.traces?.[m]) gaps.push(`${task}/${m}: no teacher trace`);
+    for (const m of ROUTE_METHODS) {
+      const trace = env.traces?.[m];
+      if (!trace) gaps.push(`${task}/${m}: no teacher trace`);
+      // An export without the run's events.jsonl yields a trace with nothing in it.
+      else if (
+        Object.keys(trace.plans).length === 0 ||
+        (m === "teacher_llm_reflexion" && trace.reflections.length === 0)
+      )
+        gaps.push(`${task}/${m}: empty teacher trace`);
+    }
   }
   return gaps;
 }

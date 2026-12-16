@@ -135,34 +135,38 @@ def rollout(
 
 
 def teacher_trace(events_path: Path) -> dict[str, Any]:
-    """Plans the LLM teacher produced per situation, and every reflection, from events.jsonl."""
+    """Plans the LLM teacher produced per situation, and every reflection, from events.jsonl.
+
+    The run's event log is required: without it the site would show a teacher that never spoke.
+    """
     plans: dict[str, list[dict[str, Any]]] = {}
     reflections: list[dict[str, Any]] = []
-    if events_path.exists():
-        for line in events_path.read_text(encoding="utf-8").splitlines():
-            e = json.loads(line)
-            if e["kind"] == "plan":
-                plans.setdefault(e["description"], []).append(
-                    {
-                        "memory_version": e["memory_version"],
-                        "plans": e["plans"],
-                        "step": e["step"],
-                        "source": e["source"],
-                    }
-                )
-            elif e["kind"] == "reflection":
-                reflections.append(
-                    {
-                        k: e[k]
-                        for k in (
-                            "update",
-                            "step",
-                            "summary",
-                            "lesson",
-                            "outcome",
-                            "memory",
-                            "memory_version",
-                        )
-                    }
-                )
+    if not events_path.exists():
+        raise FileNotFoundError(f"no event log for the teacher trace: {events_path}")
+    for line in events_path.read_text(encoding="utf-8").splitlines():
+        e = json.loads(line)
+        if e["kind"] == "plan":
+            plans.setdefault(e["description"], []).append(
+                {
+                    "memory_version": e["memory_version"],
+                    "plans": e["plans"],
+                    "step": e["step"],
+                    "source": e["source"],
+                }
+            )
+        elif e["kind"] == "reflection":
+            reflections.append(
+                {
+                    k: e[k]
+                    for k in (
+                        "update",
+                        "step",
+                        "summary",
+                        "lesson",
+                        "outcome",
+                        "memory",
+                        "memory_version",
+                    )
+                }
+            )
     return {"plans": plans, "reflections": reflections}
