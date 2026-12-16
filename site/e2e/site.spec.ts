@@ -251,3 +251,27 @@ test("full-page screenshots", async ({ page }, info) => {
   await page.goto("/no-such-stop");
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-404.png` });
 });
+
+// Nothing may make a page wider than the viewport: a horizontal scrollbar on a phone means
+// some element (a long run id, a table outside its scroller) does not wrap.
+for (const path of ["/", "/no-such-stop"]) {
+  test(`no horizontal overflow on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    if (path === "/") {
+      // The demo fills in its run labels and boards once its data has loaded.
+      await page.locator("[data-demo]").scrollIntoViewIfNeeded();
+      await expect(page.locator("[data-play]")).toBeEnabled();
+    }
+    const { scroll, client, wide } = await page.evaluate(() => {
+      const root = document.documentElement;
+      const wide = [...document.querySelectorAll("body *")]
+        .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 0.5)
+        .filter((el) => !el.closest(".scroller"))
+        .slice(0, 5)
+        .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
+      return { scroll: root.scrollWidth, client: root.clientWidth, wide };
+    });
+    expect(scroll, `wider than the viewport: ${wide.join(", ")}`).toBeLessThanOrEqual(client);
+  });
+}
