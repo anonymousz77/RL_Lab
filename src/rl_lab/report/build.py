@@ -36,6 +36,7 @@ def build_report(results: Path, runs: Path | None = None, collect: bool = False)
             curves, fig_dir, figures.LIGHT, ncols=3, stem="learning_curves_paper"
         )
         tables.final_success(registry, tab_dir)
+        tables.final_success_greedy(registry, tab_dir)
         tables.sample_efficiency(registry, tab_dir)
         tables.llm_cost(registry, tab_dir)
         tables.wall_clock(registry, tab_dir)
@@ -50,7 +51,7 @@ def build_report(results: Path, runs: Path | None = None, collect: bool = False)
                 ablation_points,
                 fig_dir,
                 "ablations",
-                "final success, teacher off (IQM, 95% CI)",
+                "final success, teacher off, sampled (IQM, 95% CI)",
                 theme,
             )
     write_site_data(curves, registry, results / "site")
