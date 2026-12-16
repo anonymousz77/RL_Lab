@@ -183,7 +183,7 @@ class Gateway:
         else:
             self.backend = backend or build_backend(cfg)
             if cache is None and cfg.cache.mode == "readwrite":
-                cache = ResponseCache(cfg.cache.path)
+                cache = ResponseCache(cfg.cache.resolved_path())
         self.cache: AnswerStore | None = cache if cfg.cache.mode != "off" else None
         self.sleep = sleep
         self.limiter = TokenBucket(cfg.rate_limit_per_s, clock=clock, sleep=sleep)
