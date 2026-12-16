@@ -72,7 +72,8 @@ Final success with the teacher off, 256 held-out episodes per run; IQM over 5 se
    fewer of their decisive situations are entirely wrong (17% against 33%). Memory size
    (1, 4, 8 lessons) changes cost (3.34, 2.11, 1.24 requests per 1k steps), not success.
    Turning the response cache off raises backend calls from 0.010 to 0.072 per 1k steps
-   and leaves success unchanged.
+   and leaves success unchanged, although the live model's plans differed from the stored
+   answers in 45 of 90 situations.
 6. **The students lose ground after the teacher is switched off on DoorKey 12-14**: a peak
    of 0.96 at 0.78M steps, 0.66 at the end, with one seed at zero.
 
@@ -80,6 +81,20 @@ What these results do not show, and why, is in the report's Limitations section:
 planner's sampling seed is fixed and its answers are cached, so all seeds of a method see
 the same plans and each planner size is one draw of its answers; only one model family
 (4-bit Qwen2.5, local) was run; and wall-clock times come from a shared laptop.
+
+**The LLM-teacher results cannot be re-derived by asking the model again.** The local model
+does not give the same answer twice, even for the same prompt, sampling seed, model build
+and server version. The cache-off ablation runs asked it live and got the stored answers to
+the very same requests in only 45 of 90 situations. An independent rerun of the
+ColoredDoorKey seed-1 LLM-teacher run from an empty cache got different answers in 9 of its
+18 situations and ended at 0.02 success, below every committed seed (0.04 to 0.18); it also
+trained on the CPU build of PyTorch, which by itself changes the numerics. The answers the
+committed runs used are therefore part of the evidence:
+[results/llm/replay.jsonl.gz](results/llm/) holds all 49,928 of them, and `--replay` reruns
+with exactly those answers and no model server. On the environment the runs were trained in,
+a replayed run reproduces its committed run bit for bit; on others it does not
+([Reproducing the results](#reproducing-the-results), evidence in
+[results/repro/](results/repro/)).
 
 ## How it works
 
@@ -143,13 +158,34 @@ are never written to configs, manifests or the cache.
 ## Reproducing the results
 
 ```bash
-uv run rl-lab sweep configs/sweeps/main.yaml        # 150 runs, resumable
-uv run rl-lab sweep configs/sweeps/ablations.yaml   # 50 runs on ColoredDoorKey
-uv run rl-lab sweep configs/sweeps/baselines.yaml   # 75 runs, learning-rate sensitivity
-uv run rl-lab report --collect                      # registry, figures, tables, paper inputs
-uv run rl-lab export all --out site/public/data     # ONNX policies and recorded episodes
-make paper                                          # paper/report.pdf (tectonic)
+uv sync --locked --python 3.11
+uv run rl-lab replay verify                                  # the table gives every committed plan and lesson
+uv run rl-lab sweep configs/sweeps/main.yaml --replay        # 150 runs, resumable
+uv run rl-lab sweep configs/sweeps/ablations.yaml --replay   # 50 runs on ColoredDoorKey
+uv run rl-lab sweep configs/sweeps/baselines.yaml            # 75 runs, learning-rate sensitivity
+uv run rl-lab report --collect                               # registry, figures, tables, paper inputs
+uv run rl-lab export all --out site/public/data              # ONNX policies and recorded episodes
+make paper                                                   # paper/report.pdf (tectonic)
 ```
+
+`--replay` serves every planner and reflector answer from
+[results/llm/replay.jsonl.gz](results/llm/) instead of a live model, so no Ollama server is
+needed and every LLM run sees the answers the committed run saw. A request the table has no
+answer for stops the run with an error naming the situation. Without `--replay` the LLM runs
+ask the live model, get new answers, and their results will differ from the committed ones.
+Under `--replay` the cache-off ablation reads the table like every other run, so it says
+nothing about the cache.
+
+How close a rerun comes depends on the environment it runs in (next section). On the
+environment the runs were trained in, replaying `main/teacher_llm/colored/s1` and
+`main/teacher_llm_reflexion/colored/s1` reproduced every metric, plan, lesson and the final
+evaluation exactly, in 5 minutes each (the committed runs took 6 and 76 minutes with the live
+model, while other runs shared the machine). On the CPU build from the lock file the numerics
+differ: the LLM-teacher run met the same 18 situations and got the same plans, but ended at
+0.08 instead of 0.11; the Reflexion run failed different episodes, and at its second
+reflection, in update 10 of 489, it asked something no committed run had asked, and replay
+stopped it. Evidence for each rerun, with the independent from-scratch rerun above, is in
+[results/repro/](results/repro/).
 
 Runs go to `$RL_LAB_RUNS` (default `runs/`) and the response cache to `$RL_LAB_CACHE`. The
 sweep runner admits runs by free memory, resumes interrupted runs from their last
@@ -162,7 +198,40 @@ RTX 4060 Laptop GPU, 16 GB RAM), several runs at a time.
 Each run's manifest records the commit it was trained with. Those commits are tagged
 `runs/main-76c62c4`, `runs/main-815e698`, `runs/main-b35b766` (main sweep; the first also
 trained every ablation) and `runs/baselines-3482093`, so the exact training code stays
-reachable.
+reachable. New runs also record what served their answers (`llm_provenance`): the replay
+table's sha256, or the Ollama server version and the model's digest. The committed runs
+predate that field; how their server version and model digests were recovered is in
+[results/llm/README.md](results/llm/README.md).
+
+### Exact environment and GPU
+
+All 275 committed runs were trained in this environment, as each manifest records:
+
+| | |
+|:--|:--|
+| Machine | Intel i7-13620H, 16 GB RAM, NVIDIA RTX 4060 Laptop GPU (8 GB), Windows 11 (the manifests say "Windows 10", which is what Python reports for Windows 11) |
+| Python | 3.11.9 |
+| PyTorch | **2.14.1+cu126** (the CUDA 12.6 wheel); the network on the GPU, every random draw on the CPU ([ADR-0005](docs/adr/0005-parallelism-and-compute.md)) |
+| Everything else | as locked in `uv.lock` for Python 3.11 (numpy 2.4.6, gymnasium 1.4.0, minigrid 3.3.0) |
+| Model server | Ollama 0.32.5 with Qwen2.5 Instruct 7B, 3B and 1.5B, Q4_K_M ([digests](results/llm/README.md)) |
+
+`uv.lock` pins torch **2.15.0, CPU build**, so `uv sync --locked` gives an environment that
+runs everything but does not reproduce the numbers bit for bit (on Python 3.12 or later the
+lock also resolves a newer numpy). To train on the GPU build the runs used:
+
+```bash
+uv sync --locked --python 3.11
+uv pip install --reinstall-package torch "torch==2.14.1" --index-url https://download.pytorch.org/whl/cu126
+uv run --no-sync rl-lab train --config configs/methods/teacher_llm.yaml --env colored --seed 1 --replay
+```
+
+Keep `--no-sync` on every later command: a plain `uv run` re-syncs the environment to the
+lock and puts the CPU build back. Runs use the GPU when one is available (`run.device:
+auto`); `--set run.device=cpu` forces the CPU. The swap changes only torch (the CUDA wheel
+also brought filelock 4.2.4, MarkupSafe 3.0.3 and setuptools 78.1.0 into the training
+environment, none of which enters the computation). Bit-identical reruns were checked on the
+training machine only: another GPU, driver or torch build can change the numerics, as the
+CPU build does, and with them the results of individual runs. The Docker image is CPU-only.
 
 ## Repository layout
 

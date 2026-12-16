@@ -25,6 +25,34 @@ only failure handling (behaviour when the model server is unreachable, resuming 
 reading a malformed reply) and the sweep's memory-based admission of runs changed. Across
 the \rl{meta}{requests}{n} planner and reflector requests, \rl{meta}{invalid}{n} replies
 failed validation and passed it when re-asked, and the number that ended in a fallback plan is \rl{meta}{fallbacks}{n}, so the code paths that differ were never taken. Sweeps are resumable: an
-interrupted run continues from its last checkpoint. The response cache is not committed: a
-rerun against an empty cache asks the model again, which changes the cost and, since sampling is not guaranteed to be bit-identical
-across hardware and server versions, may change some plans.
+interrupted run continues from its last checkpoint.
+
+\paragraph{The model's answers.}
+The language model does not give the same answer twice (Section~\ref{sec:limitations}), so
+the LLM-teacher runs cannot be re-derived by asking it again. The
+\rl{repro}{table}{entries} answers the committed runs used are therefore committed too, as a
+replay table (\code{results/llm/replay.jsonl.gz}) exported from the response cache the
+sweeps shared, and \code{--replay} serves every planner and reflector answer from it, with no
+model server; a request it has no answer for stops the run. The table reproduces all
+\rl{repro}{cacheon}{plans} plans and \rl{repro}{cacheon}{lessons} lessons of the
+\rl{repro}{cacheon}{runs} runs that read the cache. With it the LLM sweeps above become
+\begin{verbatim}
+uv run rl-lab replay verify
+uv run rl-lab sweep configs/sweeps/main.yaml --replay
+uv run rl-lab sweep configs/sweeps/ablations.yaml --replay
+\end{verbatim}
+
+\paragraph{The environment.}
+Every run trained with PyTorch 2.14.1 built for CUDA 12.6 on Python 3.11.9, the network on
+the GPU and every random draw on the CPU; the lock file pins the CPU build of PyTorch
+2.15.0, so \code{uv sync --locked} alone does not give the training environment (the README
+shows how to install the CUDA build). In the training environment, replaying the seed-1
+ColoredDoorKey runs of the LLM teacher and of Reflexion reproduced every metric, plan, lesson
+and the final evaluation exactly. With the lock file's CPU build the numerics differ: the
+LLM-teacher replay met the same \rl{rerun}{replay-cpu/teacher_llm-colored-s1}{situations}
+situations and got the same plans, but ended at
+\rl{rerun}{replay-cpu/teacher_llm-colored-s1}{final} instead of
+\rl{rerun}{replay-cpu/teacher_llm-colored-s1}{committed}; the Reflexion replay's failed
+episodes differed, so at update \rl{rerun}{replay-cpu/teacher_llm_reflexion-colored-s1}{updates}
+it asked for a lesson no committed run had asked for, and replay stopped it. These reruns are
+in \code{results/repro/}.

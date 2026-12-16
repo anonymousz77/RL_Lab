@@ -9,8 +9,24 @@ for the same situation. The seeds vary layouts, the student's initialisation and
 sampling, but each planner contributes a single draw of its answers. The comparisons
 between planner sizes, and between the 7B model and the oracle on ColoredDoorKey, are
 therefore comparisons of one set of answers each; with other draws, a few situations
-answered differently could move the outcome, as the cache-off runs, whose answers differed
-in some situations, illustrate on a small scale.
+answered differently could move the outcome.
+
+\paragraph{The model does not answer the same way twice.}
+A fixed sampling seed does not make the local model reproducible. The cache-off ablation runs
+asked it again for requests whose answers were already stored, with the same prompt, seed,
+model build and server version, and got the stored plan distribution in only
+\rl{repro}{cacheoff}{plansmatched} of \rl{repro}{cacheoff}{plans} situations. An independent
+rerun of the seed-1 ColoredDoorKey LLM-teacher run from an empty cache got different plans in
+\rl{rerun}{from-scratch/teacher_llm-colored-s1}{differ} of its
+\rl{rerun}{from-scratch/teacher_llm-colored-s1}{situations} situations and ended at
+\rl{rerun}{from-scratch/teacher_llm-colored-s1}{final} success, below every committed seed
+(\rl{rerun}{from-scratch/teacher_llm-colored-s1}{seedmin} to
+\rl{rerun}{from-scratch/teacher_llm-colored-s1}{seedmax}); it also trained on the CPU build of
+PyTorch, which by itself changes the numerics. The reported LLM-teacher results are
+therefore results for the committed answers, which the replay table preserves
+(Section~\ref{sec:reproduce}), not for the model in general: a new draw of answers gives a
+different run, and on ColoredDoorKey, where the answers decide the outcome, possibly a
+different result.
 
 \paragraph{One model family, run locally.}
 Every planner is a 4-bit Qwen2.5 Instruct model served by Ollama. The gateway supports
