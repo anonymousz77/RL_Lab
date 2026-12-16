@@ -67,7 +67,9 @@ With the cache off every request reaches the model:
 \rl{ablbackend}{teacher_llm-cache-off}{colored} backend calls per 1{,}000 steps against
 \rl{ablbackend}{teacher_llm-reference}{colored} with it, while the number of requests is the
 same. Final success, \rl{abl}{teacher_llm-cache-off}{colored}, is unchanged. The sampling
-seed is fixed, but the local server's sampling is not exactly reproducible, and without
-the cache the answers differed in some situations; the overall wrong-key share came out the
-same, \rl{wrongkey}{teacher_llm-cache-off}{first} (Table~\ref{tab:colour}). In this setup
-the cache changes the cost, not what is taught.
+seed is fixed, but the local server's sampling is not reproducible: without the cache the
+plan distribution differed from the stored answer to the same request in
+\rl{repro}{cacheoff}{plansdiffer} of \rl{repro}{cacheoff}{plans} situations. The overall
+wrong-key share came out the same, \rl{wrongkey}{teacher_llm-cache-off}{first}
+(Table~\ref{tab:colour}), so in this setup the cache changed the cost, not what was taught
+on average; which answers a run saw still differed.

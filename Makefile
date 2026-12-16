@@ -54,6 +54,7 @@ docker:
 
 docker-smoke: docker
 	docker run --rm rl-lab train --config configs/methods/ppo.yaml --env simple --steps 4096 --set run.final_eval_episodes=4 --set run.eval_episodes=2
+	docker run --rm rl-lab train --config configs/methods/teacher_llm.yaml --env colored --steps 4096 --replay --set run.final_eval_episodes=4 --set run.eval_episodes=2
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .ci-runs

@@ -111,8 +111,16 @@ class ReflexionConfig(_Strict):
 
 
 class CacheConfig(_Strict):
-    mode: Literal["readwrite", "off"] = "readwrite"
+    mode: Literal["readwrite", "off", "replay"] = Field(
+        "readwrite",
+        description="readwrite: SQLite cache in front of the live model; off: live model only; "
+        "replay: answers only from the replay table, no live model, a missing answer is an error",
+    )
     path: str = Field(default_factory=lambda: os.environ.get("RL_LAB_CACHE", "llm_cache.sqlite"))
+    replay: str = Field(
+        "results/llm/replay.jsonl.gz",
+        description="replay table read in replay mode (see rl-lab replay export)",
+    )
 
 
 class LLMConfig(_Strict):
@@ -155,6 +163,11 @@ class ExperimentConfig(_Strict):
         return self.teacher.kind == "llm"
 
     @property
+    def needs_llm_server(self) -> bool:
+        """True when the run asks a live model (a replayed run reads its answers from a file)."""
+        return self.uses_llm and self.llm.cache.mode != "replay"
+
+    @property
     def steps_per_update(self) -> int:
         return self.env.num_envs * self.ppo.rollout
 
@@ -167,6 +180,7 @@ class ExperimentConfig(_Strict):
 # (The device actually used is recorded in each run's manifest.)
 _NON_SEMANTIC = (
     ("llm", "cache", "path"),
+    ("llm", "cache", "replay"),
     ("llm", "price_in_per_mtok"),
     ("llm", "price_out_per_mtok"),
     ("llm", "api_key_env"),

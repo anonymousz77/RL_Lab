@@ -1,0 +1,3 @@
+# False positive: a sha256 cache key in the sample entry of results/llm/README.md, as first
+# committed (the README now shortens it).
+a5615b0dc82481b60bc0e15dfc50c2cb47b8abcc:results/llm/README.md:generic-api-key:64

@@ -1,0 +1,42 @@
+[
+  {
+    "dir": "from-scratch/teacher_llm-colored-s1",
+    "repro_of": "main/teacher_llm/colored/s1",
+    "by": "independent reviewer",
+    "command": "uv run rl-lab train --config configs/methods/teacher_llm.yaml --env colored",
+    "answers": "live model, empty response cache",
+    "environment": "uv sync --locked (torch 2.15.0+cpu), Ollama 0.32.5, qwen2.5:7b-instruct Q4_K_M"
+  },
+  {
+    "dir": "replay-cuda/teacher_llm-colored-s1",
+    "repro_of": "main/teacher_llm/colored/s1",
+    "by": "maintainer",
+    "command": "uv run --no-sync rl-lab train --config configs/methods/teacher_llm.yaml --env colored --seed 1 --replay",
+    "answers": "replay table",
+    "environment": "training environment (torch 2.14.1+cu126 on the RTX 4060 Laptop GPU)"
+  },
+  {
+    "dir": "replay-cuda/teacher_llm_reflexion-colored-s1",
+    "repro_of": "main/teacher_llm_reflexion/colored/s1",
+    "by": "maintainer",
+    "command": "uv run --no-sync rl-lab train --config configs/methods/teacher_llm_reflexion.yaml --env colored --seed 1 --replay",
+    "answers": "replay table",
+    "environment": "training environment (torch 2.14.1+cu126 on the RTX 4060 Laptop GPU)"
+  },
+  {
+    "dir": "replay-cpu/teacher_llm-colored-s1",
+    "repro_of": "main/teacher_llm/colored/s1",
+    "by": "maintainer",
+    "command": "uv run rl-lab train --config configs/methods/teacher_llm.yaml --env colored --seed 1 --replay",
+    "answers": "replay table",
+    "environment": "uv sync --locked (torch 2.15.0+cpu)"
+  },
+  {
+    "dir": "replay-cpu/teacher_llm_reflexion-colored-s1",
+    "repro_of": "main/teacher_llm_reflexion/colored/s1",
+    "by": "maintainer",
+    "command": "uv run rl-lab train --config configs/methods/teacher_llm_reflexion.yaml --env colored --seed 1 --replay",
+    "answers": "replay table",
+    "environment": "uv sync --locked (torch 2.15.0+cpu)"
+  }
+]

@@ -7,6 +7,9 @@ Every planner and reflector call goes through :meth:`Gateway.request`::
     backoff + jitter (honours Retry-After) -> parse JSON -> domain validation
     -> invalid: re-ask with a different seed (bounded) -> still invalid: fallback value
     -> valid: write cache -> accounting
+
+In replay mode the cache is the read-only replay table (:mod:`rl_lab.llm.replay`) and no
+live model is ever asked: a request without a valid stored answer raises ``ReplayMissError``.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import numpy as np
 from rl_lab.config import LLMConfig
 from rl_lab.llm.backends.base import Backend, BackendError, ChatRequest, ChatResponse
 from rl_lab.llm.cache import CachedResponse, ResponseCache, request_key
+from rl_lab.llm.replay import OfflineBackend, RecordingStore, ReplayMissError, ReplayTable
 
 T = TypeVar("T")
 
@@ -116,7 +120,7 @@ class Accounting:
 @dataclass(frozen=True)
 class GatewayResult(Generic[T]):
     value: T
-    source: str  # "cache" | "backend" | "fallback"
+    source: str  # "cache" | "replay" | "backend" | "fallback"
     latency_s: float
     raw: str | None = None
     reason: str | None = None
@@ -139,6 +143,26 @@ def build_backend(cfg: LLMConfig) -> Backend:
     raise ValueError("the scripted backend must be passed in explicitly (tests only)")
 
 
+AnswerStore = ResponseCache | ReplayTable | RecordingStore
+
+
+def llm_provenance(cfg: LLMConfig) -> dict[str, Any]:
+    """What serves a run's answers, for the manifest.
+
+    Replay mode: the table's path, sha256 and size. Live Ollama: the server version and the
+    model's digest and quantisation (``null`` with an ``error`` if the server cannot be asked).
+    Other backends: the backend and model name.
+    """
+    info: dict[str, Any] = {"mode": cfg.cache.mode, "backend": cfg.backend, "model": cfg.model}
+    if cfg.cache.mode == "replay":
+        return {**info, **ReplayTable.peek(cfg.cache.replay).as_dict()}
+    if cfg.backend == "ollama":
+        from rl_lab.llm.backends.ollama import server_info
+
+        info.update(server_info(cfg.base_url or "http://127.0.0.1:11434", cfg.model))
+    return info
+
+
 class Gateway:
     """One gateway per run; owns the backend, the cache handle and the accounting."""
 
@@ -146,15 +170,21 @@ class Gateway:
         self,
         cfg: LLMConfig,
         backend: Backend | None = None,
-        cache: ResponseCache | None = None,
+        cache: AnswerStore | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.cfg = cfg
-        self.backend = backend or build_backend(cfg)
-        if cache is None and cfg.cache.mode == "readwrite":
-            cache = ResponseCache(cfg.cache.path)
-        self.cache = cache if cfg.cache.mode == "readwrite" else None
+        self.replay = cfg.cache.mode == "replay"
+        if self.replay:
+            # Never a live model: the backend only lends its name to the request keys.
+            self.backend: Backend = backend or OfflineBackend(cfg.backend)
+            cache = cache if cache is not None else ReplayTable.load(cfg.cache.replay)
+        else:
+            self.backend = backend or build_backend(cfg)
+            if cache is None and cfg.cache.mode == "readwrite":
+                cache = ResponseCache(cfg.cache.path)
+        self.cache: AnswerStore | None = cache if cfg.cache.mode != "off" else None
         self.sleep = sleep
         self.limiter = TokenBucket(cfg.rate_limit_per_s, clock=clock, sleep=sleep)
         self.acct = Accounting()
@@ -225,7 +255,10 @@ class Gateway:
                     self.acct.bump(purpose, "cache_hits")
                     self.acct.cached_prompt_tokens += hit.prompt_tokens
                     self.acct.cached_completion_tokens += hit.completion_tokens
-                    return GatewayResult(value, "cache", 0.0, hit.text)
+                    return GatewayResult(value, "replay" if self.replay else "cache", 0.0, hit.text)
+        if self.replay:
+            stored = self.cache is not None and self.cache.get(key) is not None
+            raise ReplayMissError(purpose, key, user, sample_idx, stored)
         latency = 0.0
         reason = "invalid"
         for reask in range(self.cfg.max_reasks + 1):
