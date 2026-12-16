@@ -255,3 +255,20 @@ def test_tables_write_missing_cells_as_a_dash_and_strict_json(tmp_path: Path) ->
 
     records = json.loads((tmp_path / "t.json").read_text(encoding="utf-8"), parse_constant=reject)
     assert records == [{"Method": "LLM teacher", "Latency p50 (s)": None, "Runs": 5}]
+
+
+def test_wall_clock_marks_a_task_without_runs_as_missing(tmp_path: Path) -> None:
+    from rl_lab.report.tables import MISSING, wall_clock
+
+    registry = pd.DataFrame(
+        [
+            {"sweep": "main", "method": "ppo", "env": "simple", "wall_clock_s": 600.0},
+            {"sweep": "main", "method": "ppo", "env": "lava", "wall_clock_s": 300.0},
+            {"sweep": "main", "method": "teacher_llm", "env": "simple", "wall_clock_s": 1200.0},
+        ]
+    )
+    df = wall_clock(registry, tmp_path)
+    llm = df[df["Method"] == "LLM teacher"].iloc[0]
+    assert llm["SimpleDoorKey 5-10"] == "20.0"
+    assert llm["LavaDoorKey 5-10"] == MISSING
+    assert "nan" not in (tmp_path / "wall_clock.md").read_text(encoding="utf-8")

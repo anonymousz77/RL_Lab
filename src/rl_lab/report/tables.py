@@ -135,8 +135,10 @@ def wall_clock(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
     for method in _ordered(set(main["method"]), METHODS):
         row: dict[str, Any] = {"Method": METHOD_LABEL[method]}
         for env in envs:
-            sub = main[(main["method"] == method) & (main["env"] == env)]
-            row[ENV_LABEL[env]] = f"{sub['wall_clock_s'].mean() / 60:.1f}"
+            minutes = (
+                main[(main["method"] == method) & (main["env"] == env)]["wall_clock_s"].mean() / 60
+            )
+            row[ENV_LABEL[env]] = MISSING if pd.isna(minutes) else f"{minutes:.1f}"
         rows.append(row)
     df = pd.DataFrame(rows)
     _write(
