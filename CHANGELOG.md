@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-16
+
+Fixes from an independent review of 1.0.0. The runs, models and results are unchanged;
+what changed is how they are reported, reproduced and documented.
+
 ### Added
 - Lighthouse budgets measured on the production site after every production deployment,
   weekly and on demand (`.github/workflows/lighthouse-production.yml`).
@@ -133,5 +138,6 @@ site at https://rllab.vercel.app.
 - Shared PPO recipe is the torch-ac / rl-starter-files MiniGrid default (ADR-0011).
 - Dependabot no longer proposes updates to the frozen `legacy/requirements.txt`.
 
-[Unreleased]: https://github.com/anonymousz77/RL_Lab/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/anonymousz77/RL_Lab/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/anonymousz77/RL_Lab/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/anonymousz77/RL_Lab/releases/tag/v1.0.0
