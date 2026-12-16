@@ -123,7 +123,7 @@ def _execute(run_id: str, cfg_dict: dict[str, Any], resume: bool = True) -> tupl
     run_dir.mkdir(parents=True, exist_ok=True)
     log_path = run_dir / "train.log"
     try:
-        with open(log_path, "a", encoding="utf-8") as fh:
+        with open(log_path, "a", encoding="utf-8", newline="\n") as fh:
 
             def log(line: str) -> None:
                 fh.write(line + "\n")
@@ -133,7 +133,7 @@ def _execute(run_id: str, cfg_dict: dict[str, Any], resume: bool = True) -> tupl
             Trainer(cfg, run_dir, run_id, log=log).train(resume=resume)
         return run_id, "completed", ""
     except BaseException as exc:
-        with open(log_path, "a", encoding="utf-8") as fh:
+        with open(log_path, "a", encoding="utf-8", newline="\n") as fh:
             fh.write(traceback.format_exc())
         return run_id, "failed", f"{type(exc).__name__}: {exc}"
 
@@ -146,6 +146,7 @@ def _write_status(sweep: str, counts: Counter[str], started: float) -> None:
             {"counts": dict(counts), "elapsed_s": round(time.time() - started, 1)}, indent=2
         ),
         encoding="utf-8",
+        newline="\n",
     )
 
 

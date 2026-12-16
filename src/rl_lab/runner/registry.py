@@ -120,5 +120,7 @@ class Manifest:
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.data, indent=2, sort_keys=True), encoding="utf-8")
+        tmp.write_text(
+            json.dumps(self.data, indent=2, sort_keys=True), encoding="utf-8", newline="\n"
+        )
         os.replace(tmp, self.path)
