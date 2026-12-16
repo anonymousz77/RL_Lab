@@ -3,13 +3,15 @@
 ## Setup
 ```bash
 uv sync            # Python 3.11+, creates .venv (CPU torch; see README for CUDA)
-make test          # fast suite
+make test          # fast suite (CI also runs make test-perf)
 make lint typecheck
 ```
 
 ## Workflow
 - Branch from `main`, open a pull request, keep commits small and use
   [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` …).
+- Before a change to training, the teacher or the gateway, also run `make test-slow` (the
+  quick start still learns) and, with Ollama running, `make test-ollama`.
 - CI must be green (ruff, mypy strict, pytest, smoke sweep, Docker build, secret scan,
   site build and parity tests) before a squash merge.
 - Any change that alters results must not edit numbers by hand: re-run the affected

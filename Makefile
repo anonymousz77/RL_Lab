@@ -1,5 +1,5 @@
 # Common tasks. Requires uv (https://docs.astral.sh/uv/).
-.PHONY: install lint typecheck test test-all audit smoke sweep-main sweep-ablations sweep-baselines report export paper site docker docker-smoke clean
+.PHONY: install lint typecheck test test-perf test-slow test-ollama test-all audit smoke sweep-main sweep-ablations sweep-baselines report export paper site docker docker-smoke clean
 
 PY := uv run
 
@@ -13,10 +13,19 @@ lint:
 typecheck:
 	$(PY) mypy
 
-test:               ## fast test suite (what CI runs)
+test:               ## fast test suite (CI runs it)
 	$(PY) pytest -q -m "not slow and not ollama and not perf"
 
-test-all:           ## everything, including the live-Ollama tests
+test-perf:          ## throughput budgets for env stepping and rollouts (CI runs it)
+	$(PY) pytest -q -s -m perf
+
+test-slow:          ## the README quick start reaches its stated success (~4 min, local only)
+	$(PY) pytest -q -s -m slow
+
+test-ollama:        ## live round trips through a local Ollama server (local only)
+	$(PY) pytest -q -s -m ollama
+
+test-all:           ## everything: fast, perf, slow and live-Ollama tests
 	$(PY) pytest -q
 
 audit:              ## vulnerability audit of the exact locked dependency set

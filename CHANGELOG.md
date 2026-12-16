@@ -9,8 +9,17 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - Lighthouse budgets measured on the production site after every production deployment,
   weekly and on demand (`.github/workflows/lighthouse-production.yml`).
+- Tests behind the `slow`, `perf` and `ollama` markers, which were declared but unused: the
+  README quick start reaches its stated success (`make test-slow`), throughput budgets for
+  vector-env stepping and PPO and oracle-teacher rollouts (`make test-perf`, also run in
+  CI), and live planner and reflector round trips through a local Ollama server
+  (`make test-ollama`). Selected without a server, the live tests fail rather than skip.
 
 ### Fixed
+- The quick start trained the oracle teacher for 200k steps. `--steps` also shortens the
+  teacher's anneal, so the student was on its own after 100k steps and ended near zero
+  success. It now trains 400k steps, which ends at 0.90 on a laptop CPU, and the README
+  states that result; the study's runs are unchanged.
 - On Windows, `rl-lab report` wrote `registry.csv`, the site JSON files and the SVG figures,
   and training wrote its run files and logs, with CRLF line endings. Every text output is
   now LF on every platform, so re-running the report on Windows reproduces the committed
