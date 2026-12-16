@@ -117,16 +117,25 @@ Requires Python 3.11 and [uv](https://docs.astral.sh/uv/). The LLM-teacher metho
 uv sync --locked
 uv run rl-lab --help
 
-# One run: PPO with the oracle teacher on SimpleDoorKey, 200k steps
-uv run rl-lab train --config configs/methods/teacher_oracle.yaml --env simple --steps 200000
+# One run: PPO with the oracle teacher on SimpleDoorKey, 400k steps (about 4 minutes on a CPU)
+uv run rl-lab train --config configs/methods/teacher_oracle.yaml --env simple --steps 400000
+
+# Evaluate the trained student with the teacher off
+uv run rl-lab eval --policy runs/adhoc/teacher_oracle/simple/s1/policy.pt --env simple --episodes 256
 
 # The LLM teacher (Ollama at http://127.0.0.1:11434)
 ollama pull qwen2.5:7b-instruct
 uv run rl-lab train --config configs/methods/teacher_llm.yaml --env colored
-
-# Evaluate the trained student with the teacher off
-uv run rl-lab eval --policy runs/adhoc/teacher_oracle/simple/s1/policy.pt --env simple --episodes 256
 ```
+
+The quick-start run ends above 0.6 success with the teacher off. On a laptop CPU with the
+locked environment it took 4.5 minutes and ended at 0.90 (seeds 2 and 3, with `--seed`:
+0.82 and 0.65), and the `eval` line gives the same 0.90. Like every success rate here, that
+is with actions sampled from the policy; `eval --greedy` takes the most likely action
+instead and gives 0.19 for this student. `--steps` shortens the whole run: the teacher's
+weight reaches zero at half the steps, as in the 1M-step runs of the study, so with fewer
+steps the student is on its own sooner. At 300k steps the same run ended at 0.51.
+`make test-slow` runs this command and checks the 0.6.
 
 Any config value can be overridden with `--set key=value`, for example
 `--set llm.model=qwen2.5:3b-instruct` or `--set teacher.distill.schedule=constant`.
@@ -182,16 +191,21 @@ reachable.
 ## Development
 
 ```bash
-make lint typecheck test   # ruff, mypy --strict, the fast pytest suite (what CI runs)
+make lint typecheck test   # ruff, mypy --strict, the fast pytest suite
+make test-perf             # throughput budgets for env stepping and rollouts
+make test-slow             # the quick start reaches its stated success (~4 min)
+make test-ollama           # live planner and reflector round trips through local Ollama
 make smoke                 # three methods × four tiny updates through the sweep runner
 make audit                 # pip-audit over the exact locked dependency set
 make site                  # npm ci + build the research site
 ```
 
-CI runs lint, types, tests and a CPU smoke sweep, the Docker build and smoke run, a secret
-scan, and the site's type check, unit and ONNX parity tests, end-to-end tests at three
-viewport widths and Lighthouse budgets. The same Lighthouse budgets are measured on the
-production site after every production deployment and weekly. See
+CI runs lint, types, the fast tests and the throughput budgets, a CPU smoke sweep, the
+Docker build and smoke run, a secret scan, and the site's type check, unit and ONNX parity
+tests, end-to-end tests at three viewport widths and Lighthouse budgets. The same Lighthouse
+budgets are measured on the production site after every production deployment and weekly.
+The slow quick-start test and the live-Ollama tests run locally only (`make test-all` runs
+everything); selected without an Ollama server, the live tests fail rather than skip. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Credits and license
