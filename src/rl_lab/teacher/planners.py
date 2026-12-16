@@ -195,6 +195,10 @@ class LLMPlanner:
         return plan
 
     def plan(self, state: SymbolicState, description: str) -> PlanDistribution:
+        return self.plan_for(description)
+
+    def plan_for(self, description: str) -> PlanDistribution:
+        """The plan distribution for a situation; the LLM sees only its description."""
         version = self.memory.version if self.memory else 0
         key = (description, version)
         cached = self.table.get(key)

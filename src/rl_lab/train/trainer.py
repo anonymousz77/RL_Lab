@@ -374,6 +374,14 @@ class Trainer:
             "llm_backend": cfg.llm.backend if cfg.uses_llm else None,
             "device": str(self.device),
         }
+        if cfg.uses_llm:
+            # One entry per distinct source of answers this run has used (a resumed run can
+            # meet a different server), so the manifest says exactly what served it.
+            from rl_lab.llm.gateway import llm_provenance
+
+            seen = list(self.manifest.data.get("llm_provenance", [])) if self.manifest else []
+            current = llm_provenance(cfg.llm)
+            fields["llm_provenance"] = seen if current in seen else [*seen, current]
         if self.manifest is None:
             self.manifest = Manifest.create(self.run_dir, run_id=self.run_id, **fields)
         else:

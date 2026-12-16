@@ -1,4 +1,4 @@
-"""Command-line interface: ``rl-lab train | eval | sweep | report | export``."""
+"""Command-line interface: ``rl-lab train | eval | sweep | replay | report | export``."""
 
 from __future__ import annotations
 
@@ -24,7 +24,31 @@ def _overrides(pairs: Sequence[str]) -> dict[str, Any]:
     return out
 
 
+def replay_overrides(table: str | None) -> dict[str, Any]:
+    """``--replay [TABLE]``: serve LLM answers from the replay table, never a live model."""
+    if table is None:
+        return {}
+    out: dict[str, Any] = {"llm.cache.mode": "replay"}
+    if table:
+        out["llm.cache.replay"] = table
+    return out
+
+
+def _add_replay_flag(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--replay",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="TABLE",
+        help="LLM-teacher runs read every answer from the replay table (default "
+        "results/llm/replay.jsonl.gz) and never ask a live model; a request the table has "
+        "no answer for stops the run",
+    )
+
+
 def cmd_train(args: argparse.Namespace) -> int:
+    from rl_lab.llm.replay import ReplayError, ReplayMissError
     from rl_lab.runner.registry import runs_root
     from rl_lab.train.trainer import ConfigMismatchError, Trainer
 
@@ -36,14 +60,19 @@ def cmd_train(args: argparse.Namespace) -> int:
     if args.steps is not None:
         overrides["run.total_steps"] = args.steps
     cfg = load_config(args.config, overrides)
+    if cfg.uses_llm and args.replay is not None:
+        cfg = load_config(args.config, {**overrides, **replay_overrides(args.replay)})
     trainer_id = args.run_id or f"adhoc/{Path(args.config).stem}/{cfg.env.name}/s{cfg.run.seed}"
     run_dir = Path(args.run_dir) if args.run_dir else runs_root() / trainer_id
-    trainer = Trainer(cfg, run_dir, trainer_id)
     try:
+        trainer = Trainer(cfg, run_dir, trainer_id)
         final = trainer.train(resume=not args.no_resume)
     except ConfigMismatchError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    except (ReplayMissError, ReplayError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 3
     print(json.dumps(final, indent=2))
     return 0
 
@@ -89,7 +118,40 @@ def cmd_sweep(args: argparse.Namespace) -> int:
         dry_run=args.dry_run,
         only=args.only,
         budget=budget,
+        overrides=replay_overrides(args.replay),
     )
+
+
+def cmd_replay(args: argparse.Namespace) -> int:
+    from rl_lab.config import CacheConfig
+    from rl_lab.teacher.replay import export_replay_table, summarise, verify_replay_table
+
+    runs = Path(args.runs)
+    if args.action == "export":
+        cache = Path(args.cache or CacheConfig().path)
+        report = export_replay_table(runs, cache, Path(args.table))
+        summary = {**report.table.as_dict(), **summarise(report.checks)}
+        print(json.dumps(summary, indent=2))
+        return 0
+    checks = verify_replay_table(runs, Path(args.table))
+    summary = summarise(checks)
+    print(json.dumps(summary, indent=2))
+    on = summary["cache_on"]
+    ok = on["runs"] > 0 and on["runs_exact"] == on["runs"]
+    print(
+        f"{on['runs_exact']}/{on['runs']} runs that read the cache replay exactly "
+        f"({on['plans_matched']}/{on['plans']} plans, "
+        f"{on['reflections_matched']}/{on['reflections']} lessons)",
+        file=sys.stderr,
+    )
+    off = summary["cache_off"]
+    if off["runs"]:
+        print(
+            f"cache-off runs asked the live model and stored nothing: "
+            f"{off['plans_matched']}/{off['plans']} of their plans equal the stored answers",
+            file=sys.stderr,
+        )
+    return 0 if ok else 1
 
 
 def cmd_report(args: argparse.Namespace) -> int:
@@ -124,6 +186,7 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--run-id")
     t.add_argument("--run-dir")
     t.add_argument("--no-resume", action="store_true")
+    _add_replay_flag(t)
     t.set_defaults(func=cmd_train)
 
     e = sub.add_parser("eval", help="evaluate a saved policy with the teacher off")
@@ -157,7 +220,22 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--only", help="substring filter on run ids")
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--status", action="store_true")
+    _add_replay_flag(s)
     s.set_defaults(func=cmd_sweep)
+
+    rp = sub.add_parser(
+        "replay", help="export or verify the replay table of the committed LLM answers"
+    )
+    rp.add_argument(
+        "action",
+        choices=["export", "verify"],
+        help="export: write the answers the runs used from the response cache; "
+        "verify: check that the table reproduces every committed plan and lesson",
+    )
+    rp.add_argument("--runs", default="results/runs", help="runs whose answers to export/check")
+    rp.add_argument("--table", default="results/llm/replay.jsonl.gz")
+    rp.add_argument("--cache", help="response cache to export from (default $RL_LAB_CACHE)")
+    rp.set_defaults(func=cmd_replay)
 
     r = sub.add_parser("report", help="build figures and tables from results/")
     r.add_argument("--results", default="results")

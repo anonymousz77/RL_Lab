@@ -58,14 +58,17 @@ from rl_lab.runner.registry import Manifest, runs_root
 class RunSpec:
     run_id: str
     config: dict[str, Any] = field(hash=False, compare=False)
-    uses_llm: bool = False
+    uses_llm: bool = False  # needs a live model (replayed LLM runs read a file instead)
     expected_hash: str = ""
 
 
-def load_sweep(path: Path) -> tuple[str, list[RunSpec]]:
+def load_sweep(path: Path, overrides: dict[str, Any] | None = None) -> tuple[str, list[RunSpec]]:
+    """Expand a sweep file into run specs. ``overrides`` apply to its LLM-teacher runs only
+    (``rl-lab sweep --replay`` uses them to serve every answer from the replay table)."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     name = str(data["name"])
     env_set: dict[str, dict[str, Any]] = data.get("env_set", {}) or {}
+    extra = dict(overrides or {})
     specs: list[RunSpec] = []
     seen: set[str] = set()
     for group in data["groups"]:
@@ -73,16 +76,19 @@ def load_sweep(path: Path) -> tuple[str, list[RunSpec]]:
         label = group["method"] + (f"-{group['tag']}" if group.get("tag") else "")
         for env in group["envs"]:
             for seed in group["seeds"]:
-                overrides: dict[str, Any] = {"env.name": env, "run.seed": int(seed)}
-                overrides.update(env_set.get(env, {}))
-                overrides.update(group.get("set", {}) or {})
-                cfg_dict = apply_overrides(base, overrides)
+                per_run: dict[str, Any] = {"env.name": env, "run.seed": int(seed)}
+                per_run.update(env_set.get(env, {}))
+                per_run.update(group.get("set", {}) or {})
+                cfg_dict = apply_overrides(base, per_run)
                 cfg = ExperimentConfig.model_validate(cfg_dict)
+                if extra and cfg.uses_llm:
+                    cfg_dict = apply_overrides(cfg_dict, extra)
+                    cfg = ExperimentConfig.model_validate(cfg_dict)
                 run_id = f"{name}/{label}/{env}/s{seed}"
                 if run_id in seen:
                     raise ValueError(f"duplicate run id {run_id}")
                 seen.add(run_id)
-                specs.append(RunSpec(run_id, cfg_dict, cfg.uses_llm, config_hash(cfg)))
+                specs.append(RunSpec(run_id, cfg_dict, cfg.needs_llm_server, config_hash(cfg)))
     return name, specs
 
 
@@ -202,6 +208,7 @@ def run_sweep(
     only: str | None = None,
     budget: MemoryBudget | None = None,
     poll_s: float = 20.0,
+    overrides: dict[str, Any] | None = None,
 ) -> int:
     """Run every unfinished run of a sweep.
 
@@ -209,7 +216,7 @@ def run_sweep(
     runs. With a ``budget`` a run is only started while the machine keeps the budget's
     memory floors (see :mod:`rl_lab.runner.memory`); without one the caps alone apply.
     """
-    name, specs = load_sweep(path)
+    name, specs = load_sweep(path, overrides)
     if only:
         specs = [s for s in specs if only in s.run_id]
     states = {s.run_id: run_state(s) for s in specs}
