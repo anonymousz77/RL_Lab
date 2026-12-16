@@ -89,7 +89,7 @@ export function arrivals(s: Summary): string {
     .join("");
   return (
     `<table class="arrivals"><caption>Final success with the teacher switched off, ` +
-    `all tasks pooled</caption><thead><tr><th scope="col">Method</th>` +
+    `actions sampled from the policy, all tasks pooled</caption><thead><tr><th scope="col">Method</th>` +
     `<th scope="col" class="r">IQM</th><th scope="col" class="r">95% CI</th>` +
     `<th scope="col" class="glyph"><span class="scale" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></span>` +
     `<span class="vh">Interval on a 0 to 1 scale</span></th></tr></thead><tbody>${body}</tbody></table>`
@@ -109,7 +109,7 @@ export function finalTable(s: Summary): string {
   const head =
     `<tr><th scope="col">Method</th>` +
     tasks.map((t) => `<th scope="col" class="r">${esc(t.label)}</th>`).join("") +
-    `<th scope="col" class="r">All tasks</th></tr>`;
+    `<th scope="col" class="r">All tasks</th><th scope="col" class="r">All tasks, greedy</th></tr>`;
   const body = methodsPresent(s)
     .map((m) => {
       const cells = tasks
@@ -119,14 +119,19 @@ export function finalTable(s: Summary): string {
           return `<td class="r">${ciText(c)}${n}</td>`;
         })
         .join("");
-      return `<tr data-line="${m.id}"><th scope="row">${methodName(m)}</th>${cells}<td class="r strong">${ciText(finalCell(s, m.id, "all"))}</td></tr>`;
+      const all = finalCell(s, m.id, "all");
+      return (
+        `<tr data-line="${m.id}"><th scope="row">${methodName(m)}</th>${cells}` +
+        `<td class="r strong">${ciText(all)}</td><td class="r">${ciText(all?.greedy)}</td></tr>`
+      );
     })
     .join("");
   return scroller(
     "Final success table",
-    `<table class="results"><caption>Final success with the teacher off: interquartile mean over ${seeds} seeds ` +
-      `per cell, 256 evaluation episodes per run, [95% stratified bootstrap CI]. ` +
-      `“All tasks” pools the tasks with the bootstrap stratified by task.</caption>` +
+    `<table class="results"><caption>Final success with the teacher off, actions sampled from the policy: ` +
+      `interquartile mean over ${seeds} seeds per cell, 256 evaluation episodes per run, ` +
+      `[95% stratified bootstrap CI]. “All tasks” pools the tasks with the bootstrap stratified by task; ` +
+      `“All tasks, greedy” plays the same episodes with the most likely action instead.</caption>` +
       `<thead>${head}</thead><tbody>${body}</tbody></table>`,
   );
 }
@@ -157,7 +162,7 @@ export function efficiencyTable(s: Summary, threshold: number): string {
     .join("");
   return scroller(
     `Steps to ${pct} percent success`,
-    `<table class="results"><caption>Environment steps until teacher-off evaluation success first reaches ${pct}%: ` +
+    `<table class="results"><caption>Environment steps until teacher-off evaluation success, actions sampled, first reaches ${pct}%: ` +
       `median over the seeds that reached it (seeds reached / seeds run).</caption>` +
       `<thead>${head}</thead><tbody>${body}</tbody></table>`,
   );
@@ -250,7 +255,7 @@ export function ablations(s: Summary): string {
   parts.push(
     `<svg class="dots" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="abl-title abl-desc">`,
     `<title id="abl-title">Ablations on ColoredDoorKey</title>`,
-    `<desc id="abl-desc">Final teacher-off success, interquartile mean with 95% interval, per ablation; ` +
+    `<desc id="abl-desc">Final teacher-off success with actions sampled, interquartile mean with 95% interval, per ablation; ` +
       `the vertical rules mark each method's unablated reference. The same numbers are in the table below.</desc>`,
   );
   for (const v of [0, 0.25, 0.5, 0.75, 1])
@@ -258,7 +263,7 @@ export function ablations(s: Summary): string {
       `<path d="M${x(v)} ${top - 8}V${H - 26}" class="c-grid"/>`,
       `<text x="${x(v)}" y="${H - 8}" class="c-tick" text-anchor="middle">${v === 0 || v === 1 ? v.toFixed(0) : v.toFixed(2)}</text>`,
     );
-  parts.push(`<text x="${L}" y="16" class="c-axis">Final success, teacher off</text>`);
+  parts.push(`<text x="${L}" y="16" class="c-axis">Final success, teacher off, sampled</text>`);
   rows.forEach((r, i) => {
     const y = top + i * rowH + rowH / 2;
     const ref = rows.find((q) => q.method === r.method && q.tag === "reference");
@@ -289,7 +294,7 @@ export function ablations(s: Summary): string {
     .join("");
   const table = scroller(
     "Ablation table",
-    `<table class="results"><caption>Ablations on ColoredDoorKey: final teacher-off success, IQM [95% CI]. ` +
+    `<table class="results"><caption>Ablations on ColoredDoorKey: final teacher-off success, actions sampled, IQM [95% CI]. ` +
       `Reference rows are the main-sweep runs of the same method and task.</caption>` +
       `<thead><tr><th scope="col">Variant</th><th scope="col">What changes</th><th scope="col" class="r">Seeds</th>` +
       `<th scope="col" class="r">Final success</th><th scope="col" class="r">Requests / 1k steps</th>` +
@@ -336,7 +341,7 @@ function curveSvg(p: CurvePayload, g: typeof WIDE): string {
   const parts: string[] = [];
   parts.push(
     `<svg class="curves ${g.narrow ? "is-narrow" : "is-wide"}" viewBox="0 0 ${g.w} ${g.h}" role="img" ` +
-      `aria-label="Learning curves on ${esc(task?.label ?? p.task)}: teacher-off success against environment steps; values are in the table below">`,
+      `aria-label="Learning curves on ${esc(task?.label ?? p.task)}: teacher-off success with actions sampled against environment steps; values are in the table below">`,
     `<defs><pattern id="hatch-${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
       `<path d="M0 0V6" class="c-hatch"/></pattern></defs>`,
   );
@@ -436,7 +441,7 @@ function curveTable(p: CurvePayload): string {
     `<details class="as-table"><summary>Read these curves as a table</summary>` +
     scroller(
       `Learning curve values for ${TASK_BY_ID.get(p.task)?.label ?? p.task}`,
-      `<table class="results"><caption>Teacher-off success, IQM [95% CI] over seeds, at the last evaluation on or before each step count.</caption>` +
+      `<table class="results"><caption>Teacher-off success, actions sampled, IQM [95% CI] over seeds, at the last evaluation on or before each step count.</caption>` +
         `<thead><tr><th scope="col" class="r">Steps</th>${present.map((m) => `<th scope="col" class="r">${methodName(m)}</th>`).join("")}</tr></thead>` +
         `<tbody>${rows}</tbody></table>`,
     ) +

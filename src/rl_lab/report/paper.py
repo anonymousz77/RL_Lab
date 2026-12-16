@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -364,21 +364,34 @@ def concurrency_numbers(nums: Numbers, registry: pd.DataFrame, runs: Path) -> No
         nums.set("conc", method, "mean", f"{sum(vals) / len(vals):.1f}")
 
 
+TEACHER_METHODS = frozenset({"teacher_llm", "teacher_llm_reflexion", "teacher_oracle"})
+
+
 def failure_numbers(nums: Numbers, registry: pd.DataFrame, runs: Path) -> None:
     """How the main runs' final teacher-off episodes failed (lava or time-out), mean over
     seeds, and the last training step at which the LLM teacher asked its planner."""
     main = registry[registry["sweep"] == MAIN_SWEEP]
+    greedy_failed = greedy_timeouts = 0.0
     for (method, env), group in main.groupby(["method", "env"]):
         lava, timeout = [], []
         for run_id in group["run_id"]:
             path = runs / str(run_id) / "eval_final.json"
             if path.exists():
-                ev = json.loads(path.read_text(encoding="utf-8"))["stochastic"]
+                final = json.loads(path.read_text(encoding="utf-8"))
+                ev = final["stochastic"]
                 lava.append(float(ev.get("lava", 0.0)))
                 timeout.append(float(ev.get("timeout", 0.0)))
+                if method in TEACHER_METHODS:
+                    greedy = final["greedy"]
+                    greedy_failed += 1.0 - float(greedy["success"])
+                    greedy_timeouts += float(greedy.get("timeout", 0.0))
         if lava:
             nums.set("lava", str(method), str(env), pct(sum(lava) / len(lava)))
             nums.set("timeout", str(method), str(env), pct(sum(timeout) / len(timeout)))
+    if greedy_failed:
+        # Of the teacher-taught runs' failed greedy episodes, the share that ran out of time.
+        share = greedy_timeouts / greedy_failed
+        nums.set("greedy", "teachers", "timeoutshare", f"{100 * share:.1f}\\%")
     last = 0
     for run_id in main[main["method"] == "teacher_llm"]["run_id"]:
         path = runs / str(run_id) / "events.jsonl"
@@ -407,6 +420,7 @@ def curve_numbers(nums: Numbers, curves: Mapping[tuple[str, str], pd.DataFrame])
         nums.set("peakat", m, e, steps_text(peak_step))
         nums.set("last", m, e, f2(float(curve.iloc[-1])))
     envs = {e for _, e in curves}
+    counts: dict[str, tuple[int, int]] = {}
     for e in sorted(envs):
         a, b = curves.get(("teacher_llm", e)), curves.get(("teacher_oracle", e))
         if a is None or b is None:
@@ -419,6 +433,26 @@ def curve_numbers(nums: Numbers, curves: Mapping[tuple[str, str], pd.DataFrame])
             and a[c].dropna().reset_index(drop=True).equals(b[o].dropna().reset_index(drop=True))
         )
         nums.set("same", e, "seeds", str(same))
+        counts[e] = (same, len(a.columns))
+    single = [e for e, _ in ENVS if e in counts and e != ABLATION_ENV]
+    if single:
+        nums.set("same", "singlekey", "text", same_seeds_text([(e, *counts[e]) for e in single]))
+
+
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+
+
+def _word(n: int) -> str:
+    return NUMBER_WORDS[n] if 0 <= n < len(NUMBER_WORDS) else str(n)
+
+
+def same_seeds_text(counts: Sequence[tuple[str, int, int]]) -> str:
+    """How many seeds coincide on each task, as words: "all five seeds on each of the four
+    tasks" when they all do, otherwise the count per task."""
+    if all(same == n for _, same, n in counts) and len({n for *_, n in counts}) == 1:
+        return f"all {_word(counts[0][2])} seeds on each of the {_word(len(counts))} tasks"
+    parts = [f"{same} of {n} seeds on {ENV_SHORT[e]}" for e, same, n in counts]
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
 def _thousands(n: int) -> str:
@@ -562,17 +596,35 @@ def write_paper(
     for e in summary["envs"]:
         nums.set("budget", e["id"], "steps", steps_text(float(e["total_steps"])))
 
-    # Final teacher-off success.
+    # Final teacher-off success: actions sampled from the policy (the headline), then the
+    # same final episodes played with the most likely action (greedy).
     for (m, e), fc in final.items():
         nums.set("final", m, e, ci_text(fc))
         nums.set("iqm", m, e, f2(fc["iqm"]))
         nums.set("n", m, e, str(fc["n"]))
+        if fc.get("greedy"):
+            nums.set("greedy", m, e, ci_text(fc["greedy"]))
+            nums.set("greedyiqm", m, e, f2(fc["greedy"]["iqm"]))
     rows = []
-    for e in [*envs, "all"]:
-        label = "All tasks (pooled)" if e == "all" else ENV_SHORT[e]
-        rows.append([label, *(ci_cell(final.get((m, e))) for m in methods)])
+    for key in ("sampled", "greedy"):
+        for e in [*envs, "all"]:
+            label = "All tasks (pooled)" if e == "all" else ENV_SHORT[e]
+            cells = (final.get((m, e)) for m in methods)
+            rows.append(
+                [
+                    label,
+                    *(ci_cell(c if key == "sampled" else (c or {}).get("greedy")) for c in cells),
+                ]
+            )
     head = ["Task", *(tex(dict(TABLE_METHODS)[m]) for m in methods)]
-    files["tab_final.tex"] = _tabular("l" + "c" * len(methods), head, rows, groups=[len(envs)])
+    block = len(envs) + 1
+    files["tab_final.tex"] = _tabular(
+        "l" + "c" * len(methods),
+        head,
+        rows,
+        groups=[len(envs), block + len(envs)],
+        headings={0: "Actions sampled from the policy", block: "Most likely action (greedy)"},
+    )
 
     # Sample efficiency: median steps to 50% / 80% over the seeds that reached it.
     rows = []

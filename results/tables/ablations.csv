@@ -1,4 +1,4 @@
-Variant,Envs,Seeds,Final success (IQM [95% CI]),LLM requests / 1k steps,Backend calls / 1k steps,Wall-clock / run (min)
+Variant,Envs,Seeds,"Final success, sampled (IQM [95% CI])",LLM requests / 1k steps,Backend calls / 1k steps,Wall-clock / run (min)
 teacher_llm-cache-off,colored,5,"0.11 [0.07, 0.18]",0.072,0.072,6.6
 teacher_llm-qwen-1.5b,colored,5,"0.34 [0.24, 0.41]",0.072,0.014,5.6
 teacher_llm-qwen-3b,colored,5,"0.29 [0.25, 0.34]",0.072,0.014,5.6

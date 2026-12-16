@@ -177,7 +177,7 @@ def plot_learning_curves(
         ax.set_ylim(-0.02, 1.02)
         ax.tick_params(labelsize=7)
     for ax in axes[:, 0]:
-        ax.set_ylabel("success, teacher off (IQM)", fontsize=8)
+        ax.set_ylabel("success, teacher off, sampled (IQM)", fontsize=8)
     handles, labels = axes_list[0].get_legend_handles_labels()
     if ncols and len(envs) < rows * cols:
         # The legend takes the empty last cell of the grid.
@@ -241,7 +241,11 @@ def plot_final(registry: pd.DataFrame, out: Path, theme: Theme) -> list[Path]:
         range(len(methods)), [METHOD_LABEL[m] for m in methods], color=theme.text, fontsize=8
     )
     axes[0, 0].invert_yaxis()
-    fig.supxlabel("final success with the teacher off (IQM, 95% CI)", fontsize=8, color=theme.muted)
+    fig.supxlabel(
+        "final success with the teacher off, actions sampled (IQM, 95% CI)",
+        fontsize=8,
+        color=theme.muted,
+    )
     fig.tight_layout()
     return _save(fig, out, "final_success", theme)
 

@@ -33,18 +33,23 @@ Both captured from [rllab.vercel.app](https://rllab.vercel.app) with Playwright
 
 ## Findings
 
-Final success with the teacher off, 256 held-out episodes per run; IQM over 5 seeds with the
-95% stratified bootstrap interval
-([results/tables/final_success.md](results/tables/final_success.md)).
+Final success with the teacher off and actions sampled from the policy, 256 held-out
+episodes per run; IQM over 5 seeds with the 95% stratified bootstrap interval
+([results/tables/final_success.md](results/tables/final_success.md)). Every success rate in
+this README is sampled unless it says greedy. The last column plays the same episodes with
+the most likely action (greedy; per task in
+[final_success_greedy.md](results/tables/final_success_greedy.md)): the students solve the
+tasks as stochastic policies, and their greedy success is much lower. Bold: the highest IQM
+in each column before rounding.
 
-| Method | Simple 5-10 | Lava 5-10 | Colored 5-10 | DoorKey 8x8 | DoorKey 12-14 | All (pooled) |
-|:--|:--|:--|:--|:--|:--|:--|
-| PPO | 0.01 [0.00, 0.02] | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
-| PPO + count bonus | 0.04 [0.03, 0.06] | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.16] | 0.00 [0.00, 0.01] | 0.02 [0.01, 0.02] |
-| PPO + RND | 0.02 [0.01, 0.03] | 0.01 [0.01, 0.02] | 0.02 [0.01, 0.03] | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.00] | 0.01 [0.01, 0.01] |
-| LLM teacher | 0.98 [0.97, 0.99] | 0.63 [0.44, 0.72] | **0.10** [0.05, 0.15] | 0.99 [0.98, 1.00] | 0.66 [0.18, 0.79] | 0.75 [0.65, 0.81] |
-| LLM teacher + Reflexion | 0.98 [0.97, 0.99] | 0.60 [0.52, 0.74] | 0.11 [0.05, 0.17] | 1.00 [0.99, 1.00] | 0.76 [0.44, 0.82] | 0.78 [0.70, 0.82] |
-| Oracle teacher | 0.98 [0.97, 0.99] | 0.63 [0.44, 0.72] | **0.70** [0.58, 0.83] | 0.99 [0.98, 1.00] | 0.66 [0.18, 0.79] | 0.82 [0.76, 0.85] |
+| Method | Simple 5-10 | Lava 5-10 | Colored 5-10 | DoorKey 8x8 | DoorKey 12-14 | All (pooled) | All, greedy |
+|:--|:--|:--|:--|:--|:--|:--|:--|
+| PPO | 0.01 [0.00, 0.02] | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| PPO + count bonus | 0.04 [0.03, 0.06] | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.16] | 0.00 [0.00, 0.01] | 0.02 [0.01, 0.02] | 0.00 [0.00, 0.00] |
+| PPO + RND | 0.02 [0.01, 0.03] | 0.01 [0.01, 0.02] | 0.02 [0.01, 0.03] | 0.00 [0.00, 0.01] | 0.00 [0.00, 0.00] | 0.01 [0.01, 0.01] | 0.00 [0.00, 0.00] |
+| LLM teacher | 0.98 [0.97, 0.99] | **0.63** [0.44, 0.72] | 0.10 [0.05, 0.15] | 0.99 [0.98, 1.00] | 0.66 [0.18, 0.79] | 0.75 [0.65, 0.81] | 0.30 [0.25, 0.36] |
+| LLM teacher + Reflexion | **0.98** [0.97, 0.99] | 0.60 [0.52, 0.74] | 0.11 [0.05, 0.17] | **1.00** [0.99, 1.00] | **0.76** [0.44, 0.82] | 0.78 [0.70, 0.82] | 0.28 [0.24, 0.32] |
+| Oracle teacher | 0.98 [0.97, 0.99] | **0.63** [0.44, 0.72] | **0.70** [0.58, 0.83] | 0.99 [0.98, 1.00] | 0.66 [0.18, 0.79] | **0.82** [0.76, 0.85] | **0.35** [0.29, 0.40] |
 
 1. **Within the budget (1M steps, 2M on 12-14, 3×3 view), PPO and both exploration
    bonuses fail.** None of their 75 runs reaches 50% evaluation success at any point; the best
@@ -71,8 +76,8 @@ Final success with the teacher off, 256 held-out episodes per run; IQM over 5 se
    `results/runs/main/teacher_llm/colored/s*/events.jsonl`.
 4. **Reflexion gave no reliable gain at 29–38× the requests.** P(Reflexion > LLM teacher)
    = 0.56 [0.39, 0.72]. Of 1,229 reflections, 36% duplicated a stored lesson and 64% changed
-   the memory (mostly evicting an older lesson), so the prompt kept changing and every
-   situation was planned again. On ColoredDoorKey only 10 of 142 stored lessons named a
+   the memory (681 evicted an older lesson, 100 filled a free slot), so the prompt kept
+   changing and every situation was planned again. On ColoredDoorKey only 10 of 142 stored lessons named a
    colour at all. A Reflexion run made 0.42–2.11 LLM requests per 1k steps against
    0.01–0.07 without it, and took 17–48 minutes against 5–15.
    Evidence: [llm_cost.md](results/tables/llm_cost.md),

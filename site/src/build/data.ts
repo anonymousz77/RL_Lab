@@ -13,6 +13,9 @@ export interface Interval {
 export interface FinalCell extends Interval {
   method: string;
   env: string; // a task id, or "all" for the pooled estimate
+  // The headline interval samples each action from the policy; this one plays the same final
+  // episodes with the most likely action.
+  greedy?: Interval;
 }
 
 export interface EfficiencyCell {

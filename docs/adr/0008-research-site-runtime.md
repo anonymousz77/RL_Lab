@@ -21,8 +21,9 @@ observations, rewards and terminations at every step.
 - **Pyodide running the Python env and torch-free numpy policy.** One source of truth,
   but a 10+ MB runtime download and multi-second start that breaks the LCP budget.
 - **Server-side inference API.** Needs a backend, cold starts, and costs; unnecessary for
-  a ~1 MB model.
+  a 1.7 MB model.
 
 ## Consequences
 - Two implementations of the dynamics; the parity suite is the guard.
-- ORT WASM (~10 MB) loads lazily after first paint, so it does not affect LCP.
+- The ORT WASM runtime (`ort-wasm-simd-threaded.wasm` in onnxruntime-web 1.31, 14.8 MB)
+  loads lazily after first paint, so it does not affect LCP.
