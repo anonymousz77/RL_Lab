@@ -44,6 +44,8 @@ def test_smoke_run_writes_all_artifacts(method: str, tmp_path: Path) -> None:
     assert list(metrics["update"]) == [1, 2, 3, 4]
     assert metrics["eval/success"].notna().sum() == 2
     assert (run_dir / "policy.pt").exists() and (run_dir / "config.yaml").exists()
+    text = [p for p in run_dir.rglob("*") if p.suffix in {".json", ".jsonl", ".yaml", ".csv"}]
+    assert text and [p.name for p in text if b"\r\n" in p.read_bytes()] == []
 
 
 class _Interrupt(Exception):

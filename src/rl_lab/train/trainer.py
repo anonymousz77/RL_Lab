@@ -52,7 +52,7 @@ class EventLog:
     def __init__(self, path: Path) -> None:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._fh = open(path, "a", encoding="utf-8")  # noqa: SIM115
+        self._fh = open(path, "a", encoding="utf-8", newline="\n")  # noqa: SIM115
 
     def write(self, kind: str, **payload: Any) -> None:
         self._fh.write(json.dumps({"kind": kind, **payload}, sort_keys=True) + "\n")
@@ -68,7 +68,7 @@ class EventLog:
             # Never extend the file: a shorter log than the checkpoint expects is left as is
             # rather than padded with NUL bytes.
             f.truncate(min(offset, self.path.stat().st_size))
-        self._fh = open(self.path, "a", encoding="utf-8")  # noqa: SIM115
+        self._fh = open(self.path, "a", encoding="utf-8", newline="\n")  # noqa: SIM115
 
     def close(self) -> None:
         self._fh.close()
@@ -362,7 +362,7 @@ class Trainer:
         else:
             self._clear_outputs()
             self.events.truncate(0)
-        (self.run_dir / "config.yaml").write_text(dump_config(cfg), encoding="utf-8")
+        (self.run_dir / "config.yaml").write_text(dump_config(cfg), encoding="utf-8", newline="\n")
         fields = {
             "method": self.method_name(),
             "env": self.variant.name,
@@ -466,10 +466,14 @@ class Trainer:
             "stochastic": final_s.__dict__,
             "greedy": final_g.__dict__,
         }
-        (self.run_dir / "eval_final.json").write_text(json.dumps(final, indent=2), encoding="utf-8")
+        (self.run_dir / "eval_final.json").write_text(
+            json.dumps(final, indent=2), encoding="utf-8", newline="\n"
+        )
         if self.teacher is not None:
             (self.run_dir / "llm_accounting.json").write_text(
-                json.dumps(self.teacher.stats(), indent=2, sort_keys=True), encoding="utf-8"
+                json.dumps(self.teacher.stats(), indent=2, sort_keys=True),
+                encoding="utf-8",
+                newline="\n",
             )
         save_policy(
             self.run_dir / "policy.pt",

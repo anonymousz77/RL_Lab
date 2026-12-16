@@ -153,6 +153,12 @@ def test_site_summary_numbers_and_ablation_reference(tmp_path: Path) -> None:
     # A caption with "95%" must not comment out the rest of the LaTeX line.
     caption = (tmp_path / "tables" / "final_success.tex").read_text(encoding="utf-8")
     assert "95\\%" in caption and "95%" not in caption.replace("95\\%", "")
+    # Every text file the report writes uses LF, on Windows too, so a re-run reproduces the
+    # committed bytes rather than files that differ only in line endings.
+    text = {".csv", ".json", ".md", ".svg", ".tex", ".txt"}
+    written = [p for p in tmp_path.rglob("*") if p.suffix in text and "runs" not in p.parts]
+    assert any(p.suffix == ".svg" for p in written) and (tmp_path / "registry.csv") in written
+    assert [str(p.relative_to(tmp_path)) for p in written if b"\r\n" in p.read_bytes()] == []
 
 
 def test_probability_of_improvement_matches_pairwise_counts() -> None:
