@@ -1,0 +1,38 @@
+{
+  "config_hash": "d0306270e3a93d8023a401ed010c361103c7682776adad7391426ecda9299485",
+  "created_at": "2026-12-13T16:38:33+0530",
+  "device": "cuda",
+  "env": "simple",
+  "env_steps": 1001472,
+  "final_success": 0.0078125,
+  "final_success_greedy": 0.0,
+  "git": {
+    "dirty": false,
+    "sha": "76c62c4ad876d6b19260ab6914e75dffd75852a9"
+  },
+  "gym_id": "MiniGrid-SimpleDoorKey-Min5-Max10-View3",
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gymnasium": "1.4.0",
+    "logical_cores": 16,
+    "minigrid": "3.3.0",
+    "numpy": "2.4.6",
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "ram_gb": 15.6,
+    "rl_lab": "0.1.0",
+    "torch": "2.14.1+cu126"
+  },
+  "llm_backend": null,
+  "llm_model": null,
+  "method": "ppo_rnd",
+  "peak_rss_mb": 1630.4375,
+  "run_id": "main/ppo_rnd/simple/s2",
+  "seed": 2,
+  "status": "completed",
+  "total_steps": 1000000,
+  "updated_at": "2026-12-13T16:45:40+0530",
+  "updates": 489,
+  "wall_clock_s": 425.9820327000052
+}

@@ -10,17 +10,31 @@ import numpy as np
 import pandas as pd
 
 from rl_lab.report.figures import ENV_LABEL, ENVS, METHOD_LABEL, METHODS
+from rl_lab.report.paper import tex
 from rl_lab.report.stats import format_ci, iqm, stratified_bootstrap_ci
+
+MISSING = "–"  # a cell with no value, e.g. latency for runs the cache answered entirely
 
 
 def _write(df: pd.DataFrame, out: Path, stem: str, caption: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out / f"{stem}.csv", index=False)
-    (out / f"{stem}.md").write_text(df.to_markdown(index=False) + "\n", encoding="utf-8")
-    latex = df.to_latex(index=False, escape=True, caption=caption, label=f"tab:{stem}")
-    (out / f"{stem}.tex").write_text(latex, encoding="utf-8")
+    df.to_csv(out / f"{stem}.csv", index=False, lineterminator="\n")
+    # Only columns with a gap become text, so numeric columns keep their alignment.
+    shown = df.copy()
+    for col in df.columns[df.isna().any()]:
+        shown[col] = df[col].astype(object).where(df[col].notna(), MISSING)
+    (out / f"{stem}.md").write_text(
+        shown.to_markdown(index=False) + "\n", encoding="utf-8", newline="\n"
+    )
+    # Cells are escaped by pandas; the caption is not, and "95%" would comment out the rest.
+    latex = shown.to_latex(index=False, escape=True, caption=tex(caption), label=f"tab:{stem}")
+    (out / f"{stem}.tex").write_text(latex, encoding="utf-8", newline="\n")
+    # Strict JSON: missing values are null, never a bare NaN token.
+    records = df.astype(object).where(df.notna(), None).to_dict(orient="records")
     (out / f"{stem}.json").write_text(
-        json.dumps(df.to_dict(orient="records"), indent=1, default=float), encoding="utf-8"
+        json.dumps(records, indent=1, default=float, allow_nan=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
 
 
@@ -108,7 +122,8 @@ def llm_cost(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
             df,
             out,
             "llm_cost",
-            "LLM usage per run (mean over seeds). Billed tokens exclude responses served from the cache.",
+            "LLM usage per run (mean over seeds). Billed tokens exclude responses served from the "
+            f"cache; latency is {MISSING} where every request was answered by the cache.",
         )
     return df
 
@@ -120,15 +135,17 @@ def wall_clock(registry: pd.DataFrame, out: Path) -> pd.DataFrame:
     for method in _ordered(set(main["method"]), METHODS):
         row: dict[str, Any] = {"Method": METHOD_LABEL[method]}
         for env in envs:
-            sub = main[(main["method"] == method) & (main["env"] == env)]
-            row[ENV_LABEL[env]] = f"{sub['wall_clock_s'].mean() / 60:.1f}"
+            minutes = (
+                main[(main["method"] == method) & (main["env"] == env)]["wall_clock_s"].mean() / 60
+            )
+            row[ENV_LABEL[env]] = MISSING if pd.isna(minutes) else f"{minutes:.1f}"
         rows.append(row)
     df = pd.DataFrame(rows)
     _write(
         df,
         out,
         "wall_clock",
-        "Mean wall-clock minutes per run (8 concurrent runs sharing one RTX 4060 laptop GPU).",
+        "Mean wall-clock minutes per run. Runs shared one laptop RTX 4060 with other runs (up to five at once in the main sweep) and the language model, so wall-clock is indicative, not a controlled timing.",
     )
     return df
 

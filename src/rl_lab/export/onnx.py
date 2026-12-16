@@ -28,14 +28,19 @@ def load_actor_critic(policy_path: Path) -> tuple[ActorCritic, dict[str, Any]]:
 
 
 class _OnnxPolicy(nn.Module):
-    """float32 observation codes (B, W, H, 4) -> (logits, value)."""
+    """float32 observation codes (B, W, H, 4) -> action logits.
+
+    The value head is not needed to act, so it is left out of the graph (about half the
+    weights), which keeps the files the site downloads small.
+    """
 
     def __init__(self, model: ActorCritic) -> None:
         super().__init__()
         self.model = model
 
-    def forward(self, obs: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        return self.model(obs)  # type: ignore[no-any-return]
+    def forward(self, obs: torch.Tensor) -> torch.Tensor:
+        logits, _ = self.model(obs)
+        return logits  # type: ignore[no-any-return]
 
 
 def export_onnx(
@@ -54,8 +59,8 @@ def export_onnx(
         (dummy,),
         str(out),
         input_names=["obs"],
-        output_names=["logits", "value"],
-        dynamic_axes={"obs": {0: "batch"}, "logits": {0: "batch"}, "value": {0: "batch"}},
+        output_names=["logits"],
+        dynamic_axes={"obs": {0: "batch"}, "logits": {0: "batch"}},
         opset_version=OPSET,
         dynamo=False,
     )

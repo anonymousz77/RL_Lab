@@ -1,0 +1,20 @@
+{
+  "episodes": 256,
+  "teacher": "off",
+  "stochastic": {
+    "episodes": 256,
+    "success": 0.203125,
+    "mean_return": 0.13063281249999997,
+    "mean_length": 131.61328125,
+    "lava": 0.0,
+    "timeout": 0.796875
+  },
+  "greedy": {
+    "episodes": 256,
+    "success": 0.015625,
+    "mean_return": 0.014851562499999998,
+    "mean_length": 147.78515625,
+    "lava": 0.0,
+    "timeout": 0.984375
+  }
+}

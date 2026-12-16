@@ -1,0 +1,51 @@
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Seeds vary the student, not the planner.}
+Each method has \rl{meta}{seeds}{n} seeds per task, so intervals are wide; DoorKey 12--14,
+where one seed ends at zero, is the clearest case. More importantly, the planner's sampling
+seed is fixed and its answers are cached, so all seeds of a method receive the same plans
+for the same situation. The seeds vary layouts, the student's initialisation and its
+sampling, but each planner contributes a single draw of its answers. The comparisons
+between planner sizes, and between the 7B model and the oracle on ColoredDoorKey, are
+therefore comparisons of one set of answers each; with other draws, a few situations
+answered differently could move the outcome, as the cache-off runs, whose answers differed
+in some situations, illustrate on a small scale.
+
+\paragraph{One model family, run locally.}
+Every planner is a 4-bit Qwen2.5 Instruct model served by Ollama. The gateway supports
+OpenAI-compatible and Anthropic backends, but no hosted model was run, so we cannot say
+whether a stronger model would apply the colour rule that the 7B model ignored. Prompts
+were written once and not tuned per model.
+
+\paragraph{The options carry much of the competence.}
+The option policies are hand-written shortest-path controllers over the symbolic map, and
+on the four single-key tasks any sensible plan executes as the oracle's plan. These tasks
+therefore test the distillation and the options more than the language model; only
+ColoredDoorKey asks the model to reason, and it is a small test of that. The oracle also
+knows a rule the student does not see: on ColoredDoorKey it is told the door is blue before
+the door has been seen.
+
+\paragraph{Budget and view.}
+The baselines' failure is measured at \rl{budget}{simple}{steps} steps
+(\rl{budget}{12-14}{steps} on DoorKey 12--14) with a $3 \times 3$ view and one set of PPO
+settings, chosen as the standard MiniGrid recipe rather than tuned per method. With longer
+training, larger views or tuned bonus coefficients the bonuses may well succeed; the claim
+is only about this budget.
+
+\paragraph{After the teacher.}
+On DoorKey 12--14 the students lose part of their success once the teacher's weight reaches
+zero. No variant that keeps a small residual weight or stops annealing early was run, so
+the remedy is untested.
+
+\paragraph{Reflexion as implemented.}
+The reflector sees one failed episode at a time, its lessons are compared only by word
+overlap, and the memory holds a few lessons that replace each other often. Other designs,
+such as lessons tied to a situation, a check that a lesson changes the plan it targets, or
+a reflector that sees successful episodes too, were not tried, and the negative result
+applies to this design.
+
+\paragraph{Timing.}
+Wall-clock times come from one laptop shared by up to \rl{conc}{main}{max} runs and the
+language model, with the number of concurrent runs set by free memory; they show orders of
+magnitude, not controlled measurements.

@@ -1,0 +1,38 @@
+{
+  "config_hash": "a531aa0c72cd7bbe7ab8c06e0e47d5a59555081b40ada6e60b2548d3f45843a9",
+  "created_at": "2026-12-12T18:07:23+0530",
+  "device": "cuda",
+  "env": "simple",
+  "env_steps": 1001472,
+  "final_success": 0.984375,
+  "final_success_greedy": 0.76953125,
+  "git": {
+    "dirty": false,
+    "sha": "815e6986d4a7ef56cea9a382084d5dd4c31fba2e"
+  },
+  "gym_id": "MiniGrid-SimpleDoorKey-Min5-Max10-View3",
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gymnasium": "1.4.0",
+    "logical_cores": 16,
+    "minigrid": "3.3.0",
+    "numpy": "2.4.6",
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "ram_gb": 15.6,
+    "rl_lab": "0.1.0",
+    "torch": "2.14.1+cu126"
+  },
+  "llm_backend": null,
+  "llm_model": null,
+  "method": "teacher_oracle",
+  "peak_rss_mb": 1628.62890625,
+  "run_id": "main/teacher_oracle/simple/s2",
+  "seed": 2,
+  "status": "completed",
+  "total_steps": 1000000,
+  "updated_at": "2026-12-12T18:20:04+0530",
+  "updates": 489,
+  "wall_clock_s": 758.608599500003
+}

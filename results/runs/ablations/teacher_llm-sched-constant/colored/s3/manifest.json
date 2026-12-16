@@ -1,0 +1,38 @@
+{
+  "config_hash": "2040c401be0fb366dab2ac2bbe67d86dd54cc92dd8f236d2e650cd25a3951143",
+  "created_at": "2026-12-13T18:46:34+0530",
+  "device": "cuda",
+  "env": "colored",
+  "env_steps": 1001472,
+  "final_success": 0.09375,
+  "final_success_greedy": 0.01171875,
+  "git": {
+    "dirty": false,
+    "sha": "76c62c4ad876d6b19260ab6914e75dffd75852a9"
+  },
+  "gym_id": "MiniGrid-ColoredDoorKey-Min5-Max10-View3",
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gymnasium": "1.4.0",
+    "logical_cores": 16,
+    "minigrid": "3.3.0",
+    "numpy": "2.4.6",
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "ram_gb": 15.6,
+    "rl_lab": "0.1.0",
+    "torch": "2.14.1+cu126"
+  },
+  "llm_backend": "ollama",
+  "llm_model": "qwen2.5:7b-instruct",
+  "method": "teacher_llm",
+  "peak_rss_mb": 1637.48828125,
+  "run_id": "ablations/teacher_llm-sched-constant/colored/s3",
+  "seed": 3,
+  "status": "completed",
+  "total_steps": 1000000,
+  "updated_at": "2026-12-13T18:52:04+0530",
+  "updates": 489,
+  "wall_clock_s": 328.66222329999437
+}

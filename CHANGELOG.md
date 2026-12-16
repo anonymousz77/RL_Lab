@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
+First release: the complete study, its raw outputs, the technical report and the research
+site at https://rllab.vercel.app.
+
 ### Added
 - `rl_lab` package (src layout, typed, mypy strict) with the `rl-lab` CLI:
   `train`, `eval`, `sweep`, `report`, `export`.
@@ -21,7 +26,40 @@ All notable changes to this project are documented here. The format follows
 - Resumable process-pool sweep runner, run manifests, results registry, IQM + stratified
   bootstrap statistics, figures and tables from one command, ONNX export.
 - Design document and ADRs 0001–0011, CI, Dockerfile, Makefile.
+- Memory-aware sweep admission: runs start only while free RAM and Windows commit
+  headroom stay above configurable floors, with the language model server's footprint
+  reserved.
+- Results of the full study, committed with their raw outputs: 150 main runs (6 methods ×
+  5 tasks × 5 seeds), 50 ablation runs on ColoredDoorKey and 75 learning-rate sensitivity
+  runs, with the registry, figures, tables and site data `rl-lab report` builds from them.
+- `rl-lab report` also writes the paper's inputs: one LaTeX macro per reported number,
+  generated table bodies, probability of improvement, the ColoredDoorKey planner-error
+  analysis, Reflexion memory statistics and measured run concurrency.
+- Technical report (`paper/report.pdf`, LaTeX sources in `paper/`).
+- Research site (`site/`): TypeScript port of the DoorKey family with step parity against
+  Python, ONNX Runtime Web replay of the trained policies (PPO, LLM teacher, LLM teacher
+  with Reflexion) checked against every recorded greedy episode, a training log of planner
+  calls and reflections synced to the replay, interactive learning curves, the method
+  diagram, results and ablation tables and the PDF; Playwright and Lighthouse checks in CI.
+- Tests that the committed runs are exactly the runs the sweep files define, with matching
+  configurations.
+- Site findings section: six findings, each with the numbers it rests on and a link to the
+  committed file they come from. Page numbers are read from `results/paper/numbers.json`,
+  the same values the PDF prints, and a missing value fails the build.
+- `site/DESIGN.md` (the site's design system), `robots.txt` and `sitemap.xml` for the
+  canonical origin.
+
+### Fixed
+- Table captions are LaTeX-escaped ("95%" no longer comments out the rest of the line).
+- Figures are byte-stable across report runs (no embedded dates, fixed SVG id salt).
+- Report text files are written with LF line endings on every platform.
+- The baselines sweep file pins the PPO settings its runs used (lr 2.5e-4, 4 minibatches),
+  so it reproduces the committed runs.
 
 ### Changed
 - The original PPO-only baseline moved unchanged to `legacy/`.
 - Shared PPO recipe is the torch-ac / rl-starter-files MiniGrid default (ADR-0011).
+- Dependabot no longer proposes updates to the frozen `legacy/requirements.txt`.
+
+[Unreleased]: https://github.com/anonymousz77/RL_Lab/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/anonymousz77/RL_Lab/releases/tag/v1.0.0

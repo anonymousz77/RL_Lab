@@ -2,10 +2,12 @@ version: 2
 updates:
   # Python: the uv ecosystem updates pyproject.toml and uv.lock together, so
   # `uv sync --locked` in CI and the Docker image keeps passing. legacy/ is the
-  # frozen original code and is deliberately not tracked.
+  # frozen original code that produced the archived baseline; its requirements
+  # describe that run, are not installed by CI, and are excluded here.
   - package-ecosystem: uv
     directory: /
     schedule: {interval: weekly}
+    exclude-paths: ["legacy/**"]
     groups:
       dev-tools:
         patterns: ["pytest*", "mypy", "ruff", "hypothesis", "pip-audit", "types-*"]

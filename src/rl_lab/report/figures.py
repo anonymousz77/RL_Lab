@@ -16,7 +16,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
 from rl_lab.report.stats import bootstrap_ci_matrix, iqm, stratified_bootstrap_ci
@@ -88,13 +87,23 @@ def _style_axes(ax: Any, theme: Theme) -> None:
     ax.title.set_color(theme.text)
 
 
+# Byte-stable output: no creation dates, and SVG element ids from a fixed salt, so the
+# figures only change in git when the results do.
+matplotlib.rcParams["svg.hashsalt"] = "rl-lab"
+STABLE: dict[str, dict[str, Any]] = {
+    "png": {"Software": None},
+    "svg": {"Date": None},
+    "pdf": {"CreationDate": None},
+}
+
+
 def _save(fig: Any, out: Path, stem: str, theme: Theme) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     suffix = "" if theme.name == "light" else "-dark"
     paths = []
     for ext in ("png", "svg") + (("pdf",) if theme.name == "light" else ()):
         p = out / f"{stem}{suffix}.{ext}"
-        fig.savefig(p, dpi=200, facecolor=theme.surface, bbox_inches="tight")
+        fig.savefig(p, dpi=200, facecolor=theme.surface, bbox_inches="tight", metadata=STABLE[ext])
         paths.append(p)
     plt.close(fig)
     return paths
@@ -115,13 +124,23 @@ def eval_curves(runs: Path, registry: pd.DataFrame) -> dict[tuple[str, str], pd.
 
 
 def plot_learning_curves(
-    curves: dict[tuple[str, str], pd.DataFrame], out: Path, theme: Theme
+    curves: dict[tuple[str, str], pd.DataFrame],
+    out: Path,
+    theme: Theme,
+    ncols: int | None = None,
+    stem: str = "learning_curves",
 ) -> list[Path]:
+    """One panel per env. ``ncols`` wraps the panels into a grid sized for a page (the paper)."""
     envs = [e for e, _ in ENVS if any(k[1] == e for k in curves)]
-    fig, axes = plt.subplots(1, len(envs), figsize=(3.1 * len(envs), 2.9), sharey=True)
+    cols = ncols or len(envs)
+    rows = -(-len(envs) // cols)
+    size = (6.5, 2.15 * rows + 0.5) if ncols else (3.1 * len(envs), 2.9)
+    fig, axes = plt.subplots(rows, cols, figsize=size, sharey=True, squeeze=False)
     fig.patch.set_facecolor(theme.surface)
-    axes_list = np.atleast_1d(axes)
-    for ax, env in zip(axes_list, envs, strict=True):
+    axes_list = axes.ravel()
+    for ax in axes_list[len(envs) :]:
+        ax.set_visible(False)
+    for ax, env in zip(axes_list, envs, strict=False):
         _style_axes(ax, theme)
         for method, label in METHODS:
             frame = curves.get((method, env))
@@ -145,21 +164,30 @@ def plot_learning_curves(
         ax.set_title(ENV_LABEL[env], fontsize=9, loc="left")
         ax.set_xlabel("environment steps (millions)", fontsize=8)
         ax.set_ylim(-0.02, 1.02)
-    axes_list[0].set_ylabel("success, teacher off (IQM)", fontsize=8)
+        ax.tick_params(labelsize=7)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("success, teacher off (IQM)", fontsize=8)
     handles, labels = axes_list[0].get_legend_handles_labels()
-    leg = fig.legend(
-        handles,
-        labels,
-        loc="lower center",
-        ncol=len(labels),
-        frameon=False,
-        fontsize=8,
-        bbox_to_anchor=(0.5, -0.08),
-    )
+    if ncols and len(envs) < rows * cols:
+        # The legend takes the empty last cell of the grid.
+        spare = axes_list[-1]
+        spare.set_visible(True)
+        spare.axis("off")
+        leg = spare.legend(handles, labels, loc="center", frameon=False, fontsize=8)
+    else:
+        leg = fig.legend(
+            handles,
+            labels,
+            loc="lower center",
+            ncol=len(labels),
+            frameon=False,
+            fontsize=8,
+            bbox_to_anchor=(0.5, -0.08),
+        )
     for text in leg.get_texts():
         text.set_color(theme.text)
     fig.tight_layout()
-    return _save(fig, out, "learning_curves", theme)
+    return _save(fig, out, stem, theme)
 
 
 def plot_final(registry: pd.DataFrame, out: Path, theme: Theme) -> list[Path]:

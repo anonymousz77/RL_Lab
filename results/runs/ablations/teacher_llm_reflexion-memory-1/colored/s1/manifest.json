@@ -1,0 +1,38 @@
+{
+  "config_hash": "d3d57437e970cc11779248887f5b91968b04d6074a4dea2a716d60185f53d99a",
+  "created_at": "2026-12-13T22:27:21+0530",
+  "device": "cuda",
+  "env": "colored",
+  "env_steps": 1001472,
+  "final_success": 0.22265625,
+  "final_success_greedy": 0.01171875,
+  "git": {
+    "dirty": false,
+    "sha": "76c62c4ad876d6b19260ab6914e75dffd75852a9"
+  },
+  "gym_id": "MiniGrid-ColoredDoorKey-Min5-Max10-View3",
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gymnasium": "1.4.0",
+    "logical_cores": 16,
+    "minigrid": "3.3.0",
+    "numpy": "2.4.6",
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "ram_gb": 15.6,
+    "rl_lab": "0.1.0",
+    "torch": "2.14.1+cu126"
+  },
+  "llm_backend": "ollama",
+  "llm_model": "qwen2.5:7b-instruct",
+  "method": "teacher_llm_reflexion",
+  "peak_rss_mb": 1646.10546875,
+  "run_id": "ablations/teacher_llm_reflexion-memory-1/colored/s1",
+  "seed": 1,
+  "status": "completed",
+  "total_steps": 1000000,
+  "updated_at": "2026-12-13T23:34:17+0530",
+  "updates": 489,
+  "wall_clock_s": 4014.4913670000096
+}

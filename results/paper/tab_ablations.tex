@@ -1,0 +1,19 @@
+\begin{tabular}{lcrrrr}
+\toprule
+Variant & Final success & Runs & Requests & Backend calls & Minutes \\
+\midrule
+LLM teacher, main runs & \cell{0.10}{0.05}{0.15} & 5 & 0.07 & 0.010 & 6 \\
+\quad schedule: exponential decay & \cell{0.05}{0.02}{0.08} & 5 & 0.07 & 0.000 & 5 \\
+\quad schedule: constant $\lambda = 1$ & \cell{0.13}{0.10}{0.16} & 5 & 0.07 & 0.000 & 5 \\
+\quad schedule: adaptive (success-driven) & \cell{0.08}{0.05}{0.15} & 5 & 0.07 & 0.000 & 5 \\
+\quad model: Qwen2.5 3B & \cell{0.29}{0.25}{0.34} & 5 & 0.07 & 0.014 & 6 \\
+\quad model: Qwen2.5 1.5B & \cell{0.34}{0.24}{0.41} & 5 & 0.07 & 0.014 & 6 \\
+\quad response cache off & \cell{0.11}{0.07}{0.18} & 5 & 0.07 & 0.072 & 7 \\
+\midrule
+LLM teacher + Reflexion, main runs & \cell{0.11}{0.05}{0.17} & 5 & 2.11 & 2.040 & 48 \\
+\quad memory: 1 lesson & \cell{0.11}{0.03}{0.19} & 5 & 3.34 & 3.049 & 67 \\
+\quad memory: 8 lessons & \cell{0.08}{0.04}{0.12} & 5 & 1.24 & 0.880 & 23 \\
+\quad model: Qwen2.5 3B & \cell{0.35}{0.32}{0.40} & 5 & 0.67 & 0.584 & 15 \\
+\quad model: Qwen2.5 1.5B & \cell{0.19}{0.07}{0.27} & 5 & 0.33 & 0.239 & 8 \\
+\bottomrule
+\end{tabular}

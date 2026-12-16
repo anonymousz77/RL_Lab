@@ -1,0 +1,53 @@
+\section{Introduction}
+\label{sec:intro}
+
+Sparse-reward tasks with a fixed order of sub-goals are hard for on-policy reinforcement
+learning: in MiniGrid's DoorKey, the agent is rewarded only when it opens a locked door,
+which needs the key first, and with a small field of view a random policy almost never
+gets there. LLM4Teach \citep{zhou2024llm4teach} uses a language model as a teacher for such
+tasks. The model never acts. It proposes plans over a small vocabulary of options, the
+options' policies turn the plans into a distribution over actions, and a PPO student is
+pulled towards that distribution by a KL term whose weight falls to zero during training.
+The student therefore keeps the model's prior knowledge of the task, such as ``pick up the
+key before the door'', without needing the model when it is deployed, and it can outgrow
+a teacher that is wrong.
+
+This report re-implements LLM4Teach as a tested package and asks four questions of it.
+\begin{enumerate}
+  \item Does an LLM teacher make DoorKey learnable within a fixed budget where PPO, with or
+  without exploration bonuses, does not?
+  \item How much of the teacher's value comes from the language model rather than from
+  the hand-written options? An \emph{oracle} teacher that replaces the model by correct
+  rules, with everything else unchanged, answers this.
+  \item Does Reflexion \citep{shinn2023reflexion}, which turns failed episodes into lessons
+  in the planner's prompt, make a better teacher, and at what cost in model calls?
+  \item How do the annealing schedule, the planner's size, the size of the memory and the
+  response cache change the result?
+\end{enumerate}
+
+Every run uses a 4-bit Qwen2.5-7B-Instruct \citep{qwen2024qwen25} served on the same laptop
+as the training, so model calls cost time but no money, and every success rate is measured
+with the teacher switched off. The study has \rl{meta}{runs}{main} main runs and
+\rl{meta}{runs}{ablations} ablation runs; their raw outputs are committed with the code, and
+one command regenerates every number and table in this report from them
+(Section~\ref{sec:reproduce}).
+
+\paragraph{Findings.}
+Within the budget, PPO, PPO with a count bonus and PPO with RND never exceed
+\rl{max}{baselines}{iqm} final success on any task; the LLM-taught student reaches
+\rl{final}{teacher_llm}{all} pooled over tasks, and the probability that an LLM-teacher run
+beats a PPO run on the same task is \rl{poi}{teacher_llm}{ppo}. On the four tasks with a
+single key, the model's plans, once executed by the options, are exactly the oracle's, so
+those runs are identical to the oracle runs seed for seed: there the language model adds
+nothing the rules do not, and the options do much of the work. The one task that needs
+reasoning, ColoredDoorKey, is where the model fails: in half of the situations where the
+key's colour matters most of its samples head for the wrong key, and the student ends at
+\rl{iqm}{teacher_llm}{colored} against the oracle's \rl{iqm}{teacher_oracle}{colored}.
+Reflexion did not repair this. Its lessons were generic and rarely named the colour rule,
+its memory kept changing, which made the planner re-plan, and it cost
+\rl{ratio}{reflexion}{min}--\rl{ratio}{reflexion}{max} times as many requests for no
+reliable gain. Smaller planners did better than the 7B model on ColoredDoorKey, a result
+that rests on one set of planner answers per model size (Section~\ref{sec:limitations}).
+Finally, on the largest task the student's success drops after the teacher's weight
+reaches zero, from a peak of \rl{peak}{teacher_llm}{12-14} to \rl{iqm}{teacher_llm}{12-14}
+at the end.

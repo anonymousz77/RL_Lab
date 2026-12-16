@@ -81,6 +81,7 @@ def build_registry(results: Path) -> pd.DataFrame:
             "final_success_greedy": final["greedy"]["success"],
             "final_return": final["stochastic"]["mean_return"],
             "env_steps": steps,
+            "total_steps": int(m["total_steps"]),
             "wall_clock_s": float(m["wall_clock_s"]),
             "steps_to_50": steps_to_threshold(metrics, 0.5),
             "steps_to_80": steps_to_threshold(metrics, 0.8),
@@ -105,6 +106,10 @@ def build_registry(results: Path) -> pd.DataFrame:
             "cost_usd",
         ):
             row[f"llm_{key}"] = acct.get(f"llm/{key}")
+        # Latency is measured per backend call. A run whose every request was answered by the
+        # shared cache has no latency sample; the gateway reports 0, which is not a measurement.
+        if not acct.get("llm/backend_calls"):
+            row["llm_latency_p50_s"] = row["llm_latency_p95_s"] = None
         # Oracle teachers also write llm_accounting.json (planner stats only, no llm/* keys).
         if "llm/calls" in acct:
             row["llm_calls_per_1k_steps"] = 1000 * acct["llm/calls"] / steps

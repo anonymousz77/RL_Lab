@@ -1,0 +1,38 @@
+{
+  "config_hash": "5f9742d956d2dc789519895884f6be89e34f30af14d88607fd344aff999fc9ab",
+  "created_at": "2026-12-13T15:54:59+0530",
+  "device": "cuda",
+  "env": "colored",
+  "env_steps": 1001472,
+  "final_success": 0.02734375,
+  "final_success_greedy": 0.0,
+  "git": {
+    "dirty": false,
+    "sha": "76c62c4ad876d6b19260ab6914e75dffd75852a9"
+  },
+  "gym_id": "MiniGrid-ColoredDoorKey-Min5-Max10-View3",
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gymnasium": "1.4.0",
+    "logical_cores": 16,
+    "minigrid": "3.3.0",
+    "numpy": "2.4.6",
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "ram_gb": 15.6,
+    "rl_lab": "0.1.0",
+    "torch": "2.14.1+cu126"
+  },
+  "llm_backend": null,
+  "llm_model": null,
+  "method": "ppo_count",
+  "peak_rss_mb": 1611.50390625,
+  "run_id": "main/ppo_count/colored/s2",
+  "seed": 2,
+  "status": "completed",
+  "total_steps": 1000000,
+  "updated_at": "2026-12-13T16:00:04+0530",
+  "updates": 489,
+  "wall_clock_s": 303.1076643999986
+}

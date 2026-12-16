@@ -1,0 +1,30 @@
+\section{Reproducing this report}
+\label{sec:reproduce}
+
+Everything above is regenerated from the raw run outputs by one command. With the
+repository checked out and \code{uv} installed:
+
+\begin{verbatim}
+uv sync --locked
+uv run rl-lab sweep configs/sweeps/main.yaml       # 150 runs
+uv run rl-lab sweep configs/sweeps/ablations.yaml  # 50 runs
+uv run rl-lab sweep configs/sweeps/baselines.yaml  # 75 runs, Appendix B
+uv run rl-lab report --collect   # registry, figures, tables
+uv run rl-lab export all         # ONNX policies, demo episodes
+make paper                       # this PDF
+\end{verbatim}
+
+Each run records its resolved configuration and its hash, the git commit, the hardware and
+library versions, and its LLM accounting; the per-run metrics, final evaluations and
+manifests, together with every planner call and reflection, are committed under
+\code{results/runs/} for all \rl{meta}{runs}{all} runs; the number of them made from a working tree with
+uncommitted changes is \rl{meta}{dirty}{n}. The main runs were made from commits
+\rl{meta}{shas}{list}, the ablations from \rl{meta}{shas}{ablations} and the
+learning-rate sensitivity runs from \rl{meta}{shas}{baselines}. Between the main-run commits
+only failure handling (behaviour when the model server is unreachable, resuming a run,
+reading a malformed reply) and the sweep's memory-based admission of runs changed. Across
+the \rl{meta}{requests}{n} planner and reflector requests, \rl{meta}{invalid}{n} replies
+failed validation and passed it when re-asked, and the number that ended in a fallback plan is \rl{meta}{fallbacks}{n}, so the code paths that differ were never taken. Sweeps are resumable: an
+interrupted run continues from its last checkpoint. The response cache is not committed: a
+rerun against an empty cache asks the model again, which changes the cost and, since sampling is not guaranteed to be bit-identical
+across hardware and server versions, may change some plans.

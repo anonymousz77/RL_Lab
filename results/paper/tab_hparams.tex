@@ -1,0 +1,32 @@
+\begin{tabular}{lll}
+\toprule
+ & Setting & Value \\
+\midrule
+PPO & environments $\times$ rollout & 16 $\times$ 128 = 2,048 \\
+ & epochs, minibatch size & 4, 256 \\
+ & Adam learning rate, $\epsilon$ & 0.001, 1e-05 \\
+ & $\gamma$, GAE $\lambda$ & 0.99, 0.95 \\
+ & clip (policy and value) & 0.2 \\
+ & entropy, value coefficients & 0.01, 0.5 \\
+ & gradient-norm clip & 0.5 \\
+\midrule
+Network & conv channels, head width & 16, 32, 64; 128 (2$\times$2 max-pool) \\
+\midrule
+Teacher & plan samples, temperature & 4, 0.7 \\
+ & uniform floor $\varepsilon$ & 0.01 \\
+ & $\lambda$ schedule & linear, 1 $\to$ 0 over the first 50\% of steps \\
+\midrule
+Reflexion & memory size, duplicate threshold & 4, Jaccard $\ge$ 0.6 \\
+ & reflect every, at most & 5 updates, 60 per run \\
+ & lesson length, temperature & 30 words, 0.3 \\
+\midrule
+LLM & model & qwen2.5:7b-instruct \\
+ & timeout, retries, re-asks & 60 s, 4, 2 \\
+\midrule
+Bonuses & count $\beta$ & 0.01 \\
+ & RND $\beta$, feature size, learning rate & 0.01, 64, 0.0001 \\
+\midrule
+Evaluation & during training & 32 episodes every 10 updates \\
+ & final & 256 episodes, teacher off \\
+\bottomrule
+\end{tabular}

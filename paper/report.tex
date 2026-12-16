@@ -1,0 +1,61 @@
+% RL_Lab technical report. Every number comes from ../results/paper/numbers.tex and every
+% table body from ../results/paper/tab_*.tex, both written by `rl-lab report`; a value the
+% results do not contain stops the build. Build: `make paper` (tectonic).
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[section]{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\makeatletter
+% Float-only pages stack their floats from the top instead of spreading them out.
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{14pt plus 1fil}
+\setlength{\@fpbot}{0pt plus 1fil}
+\renewcommand{\floatpagefraction}{0.6}
+\setlength{\emergencystretch}{2em}
+\newcommand{\rl}[3]{%
+  \ifcsname rl@#1@#2@#3\endcsname\csname rl@#1@#2@#3\endcsname
+  \else\PackageError{rl-lab}{no value #1/#2/#3 in numbers.tex}{Run rl-lab report to regenerate results/paper.}\fi}
+\makeatother
+\input{../results/paper/numbers.tex}
+
+% A table cell: the IQM over seeds with its 95% bootstrap interval underneath.
+\newcommand{\cell}[3]{\begin{tabular}[t]{@{}c@{}}#1\\[-3pt]{\scriptsize\color{black!55}[#2, #3]}\end{tabular}}
+\newcommand{\effcell}[2]{\begin{tabular}[t]{@{}c@{}}#1\\[-3pt]{\scriptsize\color{black!55}(#2)}\end{tabular}}
+\newcommand{\piT}{\pi_{T}}
+\newcommand{\pith}{\pi_{\theta}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Teaching PPO with a Local LLM\\[4pt]
+  \large An LLM4Teach re-implementation with Reflexion on MiniGrid DoorKey}
+\author{RL\_Lab}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/method}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/ablations}
+\input{sections/limitations}
+\input{sections/reproducibility}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

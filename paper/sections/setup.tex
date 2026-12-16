@@ -1,0 +1,52 @@
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Tasks.}
+Five MiniGrid \citep{chevalierboisvert2023minigrid} DoorKey variants from LLM4Teach, with
+the agent's view reduced to $3 \times 3$ tiles. \emph{Simple 5--10}: a room of random size
+between 5 and 10 with one key and one locked door. \emph{Lava 5--10}: the same with lava
+tiles, and stepping into lava ends the episode with no reward. \emph{Colored 5--10}: two
+keys of different colours and a coloured door that only the matching key opens.
+\emph{DoorKey 8$\times$8} and \emph{DoorKey 12--14}: larger rooms with one key and one
+door. The observation is the agent's map of every tile it has seen so far (object, colour,
+state) plus its direction; the action space is MiniGrid's seven actions. An episode
+succeeds when the door is opened, with reward $1 - 0.9\,t/T$ for $t$ steps out of a cap
+$T$ of 150 (196 on DoorKey 12--14). The training budget is
+\rl{budget}{simple}{steps} environment steps, \rl{budget}{12-14}{steps} on DoorKey
+12--14.
+
+\paragraph{Methods.}
+\emph{PPO} alone; PPO with a \emph{count} bonus $\beta/\sqrt{N(k)}$, where $N(k)$ counts
+visits over training to the agent's position, direction and carried object together with
+whether the door is open \citep{strehl2008mbie,bellemare2016count}; PPO with \emph{RND}
+\citep{burda2019rnd}, both with $\beta = 0.01$ and neither used at evaluation; the
+\emph{LLM teacher}; the LLM teacher with \emph{Reflexion}; and the \emph{oracle teacher}.
+The PPO settings (Table~\ref{tab:hparams} in the appendix) are the torch-ac MiniGrid
+defaults and are shared by every method, so differences come from the plug-ins alone.
+
+\paragraph{Model and hardware.}
+The planner and reflector are Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, quantised to
+4 bits (Q4\_K\_M) and served locally by Ollama. All runs were made on one laptop
+(Intel i7-13620H, 16 GB RAM, NVIDIA RTX 4060 Laptop GPU), which held the language model and
+up to \rl{conc}{main}{max} training runs at a time during the main sweep (the ablations ran
+one at a time); the number of concurrent runs was set by free memory, so wall-clock times
+are indicative rather than controlled.
+
+\paragraph{Evaluation.}
+Every 10 PPO updates (20{,}480 steps) the student plays 32 episodes on held-out layouts with
+the teacher off and actions sampled from its policy. At the end of training it plays 256
+held-out episodes, again with the teacher off. The headline metric is that final success
+rate. Sample efficiency is the number of steps until the evaluation success first reaches
+50\% or 80\%, reported as a median over the seeds that reached it together with how many
+did. LLM cost is measured per 1{,}000 environment steps: requests made by the teacher,
+calls that reached the model rather than the cache, and tokens.
+
+\paragraph{Statistics.}
+Each method was run with \rl{meta}{seeds}{n} seeds on each of the \rl{meta}{envs}{n}
+tasks (\rl{meta}{runs}{main} runs), and each ablation with \rl{meta}{abl}{seeds} seeds on
+\rl{meta}{abl}{env} (\rl{meta}{runs}{ablations} runs). With so few seeds we follow
+\citet{agarwal2021rliable}: scores are aggregated by the interquartile mean (IQM), and
+intervals are 95\% percentile intervals from 2{,}000 bootstrap resamples of runs, stratified
+by task when tasks are pooled. For pairs of methods we also report the probability of
+improvement $P(X > Y)$, the chance that a run of $X$ scores higher than a run of $Y$ on
+the same task (ties count half), averaged over tasks, with a stratified bootstrap interval.

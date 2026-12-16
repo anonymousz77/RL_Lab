@@ -1,0 +1,22 @@
+\begin{abstract}
+LLM4Teach trains a reinforcement-learning student by distilling it towards a teacher built
+from a language model's plans over hand-written options, with a weight that anneals to zero
+so the student ends up acting alone. We re-implement it on five MiniGrid DoorKey variants
+with a $3 \times 3$ view, use a 4-bit Qwen2.5-7B served locally as the planner, and add a
+Reflexion memory of lessons from failed episodes to the planner's prompt. Over
+\rl{meta}{runs}{main} main runs (\rl{meta}{methods}{n} methods, \rl{meta}{envs}{n} tasks,
+\rl{meta}{seeds}{n} seeds) and \rl{meta}{runs}{ablations} ablation runs, all evaluated with
+the teacher off, PPO alone and PPO with count or RND exploration bonuses stay at or below
+\rl{max}{baselines}{iqm} success on every task within the budget, while the LLM-taught
+student reaches \rl{final}{teacher_llm}{all} pooled (IQM, 95\% interval). On the four
+single-key tasks the LLM's plans make exactly the oracle's teacher, and those runs coincide
+with the oracle's seed for seed. On ColoredDoorKey, the one task that needs the colour rule,
+most of the 7B planner's samples head for the wrong key in \rl{wrongkey}{teacher_llm}{majority}
+of the situations where the colour decides the plan, and the student ends at \rl{iqm}{teacher_llm}{colored} against the
+oracle's \rl{iqm}{teacher_oracle}{colored}; the 3B and 1.5B planners did better, at
+\rl{abliqm}{teacher_llm-qwen-3b}{colored} and \rl{abliqm}{teacher_llm-qwen-1.5b}{colored}.
+Reflexion made \rl{ratio}{reflexion}{min}--\rl{ratio}{reflexion}{max} times as many LLM
+requests and gave no reliable gain: the probability that a Reflexion run beats an LLM-teacher
+run on the same task is \rl{poi}{teacher_llm_reflexion}{teacher_llm}. Code, raw run outputs and an in-browser replay
+of the trained policies are released.
+\end{abstract}

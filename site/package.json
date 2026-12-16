@@ -1,0 +1,35 @@
+{
+  "name": "rl-lab-site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Research site for RL_Lab: LLM-guided exploration on MiniGrid DoorKey.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "prepare-assets": "node scripts/prepare.mjs",
+    "dev": "npm run prepare-assets && vite",
+    "build": "npm run prepare-assets && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "serve": "node scripts/serve.mjs",
+    "og": "node --experimental-strip-types --no-warnings scripts/og.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "lhci": "lhci autorun --config=lighthouserc.json && lhci autorun --config=lighthouserc.desktop.json"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.17.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1"
+  }
+}

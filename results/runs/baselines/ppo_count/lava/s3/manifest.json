@@ -1,0 +1,38 @@
+{
+  "config_hash": "57ac03e4977e6f165e7b4c3534394a3e4d4487371bcc9bc7c39389d4412a16eb",
+  "created_at": "2026-12-12T04:14:45+0530",
+  "device": "cuda",
+  "env": "lava",
+  "env_steps": 1001472,
+  "final_success": 0.01171875,
+  "final_success_greedy": 0.0,
+  "git": {
+    "dirty": false,
+    "sha": "3482093c4c240effad6badb27601a29342c05428"
+  },
+  "gym_id": "MiniGrid-LavaDoorKey-Min5-Max10-View3",
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gymnasium": "1.4.0",
+    "logical_cores": 16,
+    "minigrid": "3.3.0",
+    "numpy": "2.4.6",
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "ram_gb": 15.6,
+    "rl_lab": "0.1.0",
+    "torch": "2.14.1+cu126"
+  },
+  "llm_backend": null,
+  "llm_model": null,
+  "method": "ppo_count",
+  "peak_rss_mb": 1624.17578125,
+  "run_id": "baselines/ppo_count/lava/s3",
+  "seed": 3,
+  "status": "completed",
+  "total_steps": 1000000,
+  "updated_at": "2026-12-12T04:24:51+0530",
+  "updates": 489,
+  "wall_clock_s": 603.5969799000013
+}

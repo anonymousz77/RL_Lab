@@ -1,0 +1,7 @@
+Method,SimpleDoorKey 5-10,LavaDoorKey 5-10,ColoredDoorKey 5-10,DoorKey 8x8,DoorKey 12-14
+LLM teacher + Reflexion,17.0,17.9,48.5,17.9,28.6
+LLM teacher,6.8,6.2,5.7,5.1,14.7
+Oracle teacher,12.6,14.0,13.5,6.7,15.7
+PPO + RND,7.5,7.6,6.9,6.8,15.2
+PPO + count bonus,5.4,4.9,5.1,4.8,12.3
+PPO,5.0,5.1,5.1,4.7,11.5

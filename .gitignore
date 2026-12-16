@@ -4,8 +4,8 @@ __pycache__/
 *.egg-info/
 .venv/
 .venv-*/
-build/
-dist/
+/build/
+/dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -14,8 +14,11 @@ dist/
 coverage.xml
 htmlcov/
 
-# Local runs, caches and secrets (runs live outside the repo; see docs/DESIGN.md §4.8)
+# Local runs, caches and secrets (runs live outside the repo; see docs/DESIGN.md §4.8).
+# The finished runs' small files are copied into results/runs by `rl-lab report --collect`
+# and committed as the raw evidence behind every reported number.
 runs/
+!/results/runs/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
@@ -38,3 +41,5 @@ site/dist/
 site/test-results/
 site/playwright-report/
 site/.lighthouseci/
+# Copied from paper/report.pdf at build time
+site/public/rl-lab-report.pdf
