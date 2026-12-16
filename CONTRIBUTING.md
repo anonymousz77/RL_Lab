@@ -2,10 +2,14 @@
 
 ## Setup
 ```bash
-uv sync            # Python 3.11+, creates .venv (CPU torch; see README for CUDA)
+uv sync            # Python 3.11+, creates .venv with the CPU build of torch
 make test          # fast suite
 make lint typecheck
 ```
+The committed results were trained with the CUDA build of torch 2.14.1, not the locked CPU
+build; to rerun them exactly, follow
+[Exact environment and GPU](README.md#exact-environment-and-gpu) in the README, and use
+`--replay` for LLM-teacher runs.
 
 ## Workflow
 - Branch from `main`, open a pull request, keep commits small and use

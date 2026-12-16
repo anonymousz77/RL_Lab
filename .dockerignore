@@ -8,5 +8,6 @@ site
 paper
 legacy
 results
+!results/llm/replay.jsonl.gz
 runs
 *.sqlite*
