@@ -191,6 +191,50 @@ test("unknown addresses get the custom 404 page with a 404 status", async ({ pag
   expect(results.violations).toEqual([]);
 });
 
+test("the first view is set in the web fonts", async ({ page }) => {
+  await page.goto("/");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument");
+  // The faces that actually drew each element's text (full names, e.g. "Barlow Condensed SemiBold").
+  // Descendants count too, so the answer's figures (in the frame face) are allowed beside its prose.
+  const setIn = async (selector: string, ...families: string[]): Promise<void> => {
+    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    const names = fonts.map((f) => f.familyName);
+    expect(names.some((n) => n.startsWith(families[0]!)), `${selector}: ${names.join(", ")}`).toBe(true);
+    for (const n of names) expect(families.some((f) => n.startsWith(f)), `${selector}: ${n}`).toBe(true);
+  };
+  await setIn("h1", "Barlow Condensed");
+  await setIn(".wordmark", "Barlow Condensed");
+  await setIn(".sections", "Barlow Condensed");
+  await setIn("p.answer", "Source Serif 4", "Barlow Condensed");
+  await setIn(".provenance code", "Overpass Mono");
+});
+
+test("the page does not move when its web fonts arrive late", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { shifted: number };
+    w.shifted = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+        if (!e.hadRecentInput) w.shifted += e.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  // A slow connection: the page is laid out in the local fallback faces, then the web fonts swap in.
+  await page.route("**/fonts/*.woff2", async (route) => {
+    await new Promise((r) => setTimeout(r, 1200));
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(400);
+  const shifted = await page.evaluate(() => (window as unknown as { shifted: number }).shifted);
+  // 0.1 is the edge of a "good" CLS; the swap alone should spend only a small part of it.
+  expect(shifted).toBeLessThan(0.02);
+});
+
 test("a malformed address is refused without taking the server down", async ({ request }) => {
   for (const bad of ["/%", "/%E0%A4%A"]) expect((await request.get(bad)).status(), bad).toBe(400);
   expect((await request.get("/")).status()).toBe(200);

@@ -27,9 +27,9 @@
   --obj-yellow: #daaa3f;
   --obj-grey: #adbac7;
 
-  --f-frame: "Barlow Condensed", "RL Symbols", "Arial Narrow", sans-serif;
-  --f-read: "Source Serif 4", "RL Symbols", Georgia, serif;
-  --f-mono: "Overpass Mono", "RL Symbols", ui-monospace, monospace;
+  --f-frame: "Barlow Condensed", "RL Symbols", "Barlow Condensed Fallback", "Arial Narrow", sans-serif;
+  --f-read: "Source Serif 4", "RL Symbols", "Source Serif 4 Fallback", Georgia, serif;
+  --f-mono: "Overpass Mono", "RL Symbols", "Overpass Mono Fallback", ui-monospace, monospace;
 
   --gutter: 24px;
   --pad: 20px;
