@@ -91,6 +91,24 @@ export async function rollout(
   return actions;
 }
 
+/** One policy's greedy live episode against its recorded one; diff is the first differing step or -1. */
+export interface GreedyCheck {
+  name: string;
+  length: number;
+  diff: number;
+}
+
+/** The status line after a greedy live run: a match is claimed only if every policy matches. */
+export function greedyStatus(checks: readonly GreedyCheck[]): string {
+  const notes = checks.map((c) =>
+    c.diff === -1 ? `${c.name} ${c.length} of ${c.length}` : `${c.name} differs from step ${c.diff + 1}`,
+  );
+  const lead = checks.every((c) => c.diff === -1)
+    ? "Actions match the recorded Python episodes"
+    : "Not every action matches the recorded Python episodes";
+  return `the policies are acting in this browser. ${lead}: ${notes.join(", ")}.`;
+}
+
 function firstDifference(a: readonly number[], b: readonly number[]): number {
   const n = Math.max(a.length, b.length);
   for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i;
@@ -116,7 +134,7 @@ export function initLive(player: DemoPlayer, manifest: DemoManifest): void {
     button!.disabled = true;
     let failure: string | null = null;
     const actions: LiveActions = {};
-    const notes: string[] = [];
+    const checks: GreedyCheck[] = [];
     try {
       const ort = await loadOrt();
       const rng = mulberry32(lay.seed * 1009 + ++draws);
@@ -128,8 +146,7 @@ export function initLive(player: DemoPlayer, manifest: DemoManifest): void {
         if (sel.mode === "greedy") {
           const rec = lay.episodes[m]?.greedy.actions ?? [];
           const d = firstDifference(actions[m] ?? [], rec);
-          const name = METHOD_BY_ID.get(m)?.short ?? m;
-          notes.push(d === -1 ? `${name} ${rec.length} of ${rec.length}` : `${name} differs from step ${d + 1}`);
+          checks.push({ name: METHOD_BY_ID.get(m)?.short ?? m, length: rec.length, diff: d });
         }
       }
     } catch (err) {
@@ -149,7 +166,7 @@ export function initLive(player: DemoPlayer, manifest: DemoManifest): void {
       status!.append(
         lead,
         sel.mode === "greedy"
-          ? `the policies are acting in this browser. Actions match the recorded Python episodes: ${notes.join(", ")}.`
+          ? greedyStatus(checks)
           : "a fresh sample from each policy in this browser, so it differs from the recorded sample.",
       );
     }

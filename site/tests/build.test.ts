@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { demoGaps, liveMegabytes, renderPage, robotsTxt, sitemapXml, type SiteContext } from "../src/build/plugin.ts";
+import { greedyStatus } from "../src/demo/live.ts";
 import type { DemoManifest, EnvDemo } from "../src/demo/types.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -133,5 +134,20 @@ describe("demoGaps", () => {
       "simple/teacher_llm: empty teacher trace",
       "simple/teacher_llm_reflexion: empty teacher trace",
     ]);
+  });
+});
+
+describe("greedyStatus", () => {
+  it("claims a match only when every policy matches its recorded episode", () => {
+    expect(greedyStatus([{ name: "PPO", length: 12, diff: -1 }, { name: "LLM", length: 9, diff: -1 }])).toBe(
+      "the policies are acting in this browser. Actions match the recorded Python episodes: PPO 12 of 12, LLM 9 of 9.",
+    );
+  });
+
+  it("says where a policy diverges instead", () => {
+    expect(greedyStatus([{ name: "PPO", length: 12, diff: -1 }, { name: "LLM", length: 9, diff: 4 }])).toBe(
+      "the policies are acting in this browser. Not every action matches the recorded Python episodes: " +
+        "PPO 12 of 12, LLM differs from step 5.",
+    );
   });
 });
