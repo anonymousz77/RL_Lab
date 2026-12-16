@@ -1,7 +1,7 @@
 {
   "name": "rl-lab-site",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Research site for RL_Lab: LLM-guided exploration on MiniGrid DoorKey.",
   "license": "Apache-2.0",
