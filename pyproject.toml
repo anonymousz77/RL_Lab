@@ -33,7 +33,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-anthropic = ["anthropic>=2.20"]
+anthropic = ["anthropic>=2.24.0"]
 
 [project.scripts]
 rl-lab = "rl_lab.cli:main"
@@ -54,7 +54,7 @@ dev = [
   "types-psutil",
   "pandas-stubs",
   "pip-audit>=2.7",
-  "anthropic>=2.20",
+  "anthropic>=2.24.0",
 ]
 
 [build-system]
